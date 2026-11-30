@@ -101,7 +101,7 @@ Set-Location C:\sports-facility-hub
 npm ci
 ```
 
-`npm ci`는 잠금 파일에 기록된 버전으로 두 workspace의 의존성을 함께 설치합니다. 팀원은 개별 폴더에 별도의 잠금 파일을 만들지 않습니다. 새 의존성이 꼭 필요한 경우에만 루트에서 다음과 같이 추가하고 변경된 `package.json`과 루트 `package-lock.json`을 함께 PR에 포함합니다.
+`npm ci`는 잠금 파일에 기록된 버전으로 두 workspace의 의존성을 함께 설치합니다. 팀원은 개별 폴더에 별도의 잠금 파일을 만들지 않습니다. 새 의존성이 꼭 필요한 경우에만 루트에서 다음과 같이 추가하고 변경된 `package.json`과 루트 `package-lock.json`을 함께 커밋합니다.
 
 ```powershell
 npm install "패키지명" --workspace frontend
@@ -288,7 +288,7 @@ git status --short
 git check-ignore .env frontend/.env backend/.env etl/.venv/pyvenv.cfg
 ```
 
-`npm run build`는 프론트엔드 타입 검사·Vite 빌드와 백엔드 TypeScript 빌드를 모두 수행합니다. `git check-ignore`는 실제 비밀 파일이 제외되는지 확인하는 명령입니다. 세 `.env.example`은 PR에 포함하고 `.env`는 포함하지 않습니다.
+`npm run build`는 프론트엔드 타입 검사·Vite 빌드와 백엔드 TypeScript 빌드를 모두 수행합니다. `git check-ignore`는 실제 비밀 파일이 제외되는지 확인하는 명령입니다. 세 `.env.example`은 커밋에 포함하고 `.env`는 포함하지 않습니다.
 
 ## 자주 발생하는 문제
 
@@ -304,39 +304,54 @@ git check-ignore .env frontend/.env backend/.env etl/.venv/pyvenv.cfg
 | `python` 명령을 찾을 수 없음 | Python 설치·PATH 확인 후 터미널 재실행. Python Launcher가 있다면 `py -3.13 -m venv etl/.venv` 사용 |
 | 의존성 설치 시 버전 오류 | Node.js 버전과 루트 `package-lock.json` 확인 후 루트에서 `npm ci` 실행 |
 
-## Git 브랜치 및 PR 협업 규칙
+## Git 협업 규칙
 
-원격 저장소가 비어 있다면 이 구성의 최초 커밋과 기본 브랜치 `main` 설정을 팀에서 먼저 완료합니다. 아래 clone·PR 흐름은 소스가 원격 저장소에 반영된 이후를 기준으로 합니다.
+GitHub 기본 브랜치는 `main`입니다. 팀원 5명 모두 쓰기 권한이 있으면 `main`에 직접 push할 수 있습니다. Pull Request와 다른 팀원의 리뷰·승인은 선택 사항입니다.
 
-1. `main`에는 직접 push하지 않습니다. 최신 `main`에서 작업 브랜치를 만들고 PR로 병합합니다. 초기 환경 구축 브랜치는 `codex/setup-environment`, 이후 팀 작업은 `feat/facility-search`, `docs/erd-v1`, `fix/db-connection`처럼 목적을 드러내는 이름을 사용합니다.
-2. PR 하나에는 한 가지 작업 목적을 담습니다. 팀원이 작성한 파일을 삭제·덮어쓰기 전에 변경 목적과 충돌 여부를 확인합니다.
-3. PR에는 변경 내용, 실행·검증 방법과 결과, 관련 이슈, 환경변수·DB 변경 여부를 적습니다. 팀원 최소 1명의 검토를 받은 뒤 병합합니다.
-4. 패키지를 변경했다면 해당 workspace의 `package.json`과 루트 `package-lock.json`을 함께 커밋합니다. 팀원은 병합 후 `npm ci`로 맞춥니다.
-5. DB 변경 PR에는 ERD, 기본키·외래키·제약조건, 정규화 근거, 변경 SQL과 검증 SQL을 함께 검토합니다. 기존 데이터를 수정하거나 삭제하는 SQL은 영향과 실행 순서를 먼저 합의합니다.
-6. `.env`, 비밀번호·API 키, 원본 엑셀, 정제 CSV, 가상환경, 빌드 결과는 커밋하지 않습니다. 필요한 변수 이름은 `.env.example`에 플레이스홀더로 추가합니다.
+1. 작업 전에 최신 원격 커밋을 가져옵니다. 같은 파일을 수정하는 팀원이 있으면 작업 범위를 공유합니다.
+2. 한 커밋에는 한 가지 작업 목적을 담고, 변경에 맞는 빌드·실행 검증을 수행합니다.
+3. 패키지를 변경하면 해당 workspace의 `package.json`과 루트 `package-lock.json`을 함께 커밋합니다. 다른 팀원은 최신 코드를 받은 뒤 `npm ci`로 맞춥니다.
+4. `.env`, 비밀번호·API 키, 원본 엑셀, 정제 CSV, 가상환경, 빌드 결과는 커밋하지 않습니다.
+5. 다른 팀원의 작업을 덮어쓰는 force push와 합의 없는 브랜치 삭제는 하지 않습니다.
+6. DB 변경은 확정된 ERD와 SQL 검증 결과를 기준으로 진행합니다. 기존 데이터를 수정·삭제하는 SQL은 영향과 실행 순서를 먼저 합의합니다.
 
-새 작업 예시입니다. 작업 중인 변경이 남아 있으면 다른 브랜치로 전환하기 전에 정리합니다.
+### main에 직접 반영하기
+
+작업 전, 로컬 변경이 없는 상태에서 실행합니다.
 
 ```powershell
 git switch main
-git pull --ff-only
-git switch -c feat/facility-search
+git pull --ff-only origin main
 ```
 
-작업 후 빌드·검증을 수행하고 필요한 파일만 선택하여 커밋합니다. 다음은 프론트엔드를 수정했을 때의 예시이며 실제 변경 파일에 맞게 조정합니다.
+수정 후 아래 순서로 반영합니다. `git add`에는 실제 변경 파일을 지정합니다.
 
 ```powershell
 npm run lint
 npm run build
 git status --short
-git add frontend/src
+git add README.md
 git diff --cached
-git commit -m "feat: 시설 검색 기본 구조 추가"
-git push -u origin feat/facility-search
+git commit -m "docs: 프로젝트 안내 수정"
+git push origin main
 ```
 
-이후 GitHub에서 `main`을 대상으로 PR을 생성합니다. DB·ETL 변경은 전체 빌드 외에 해당 SQL 또는 Python 실행 결과도 함께 적습니다.
+다른 팀원의 push로 업로드가 거절되면, 로컬 변경을 커밋하거나 별도로 보관한 뒤 `git pull --rebase origin main`으로 최신 변경을 반영합니다. 충돌을 해결하고 검증한 다음 다시 push합니다. 이미 공유한 커밋을 강제로 덮어쓰지 않습니다.
+
+### 기능 브랜치와 PR 사용하기 — 선택 사항
+
+여러 날 작업하거나 변경을 따로 관리하고 싶으면 최신 `main`에서 `feature/*` 브랜치를 만듭니다.
+
+```powershell
+git switch main
+git pull --ff-only origin main
+git switch -c feature/facility-search
+# 작업 및 커밋 후
+git push -u origin feature/facility-search
+```
+
+필요하면 GitHub에서 `main` 대상 PR을 생성합니다. 리뷰와 승인은 필수가 아니며, 작성자가 검증 후 병합할 수 있습니다. 초기 `codex/setup-environment` 등 기존 브랜치는 보존합니다.
 
 ## 다음 개발 단계
 
-먼저 공공데이터의 출처와 컬럼을 분석하고, 시설·지역·운동종목·회원·게시글 등 요구사항과 관계를 팀에서 확정합니다. 함수 종속성과 정규화 근거를 문서화한 뒤 ERD 및 `schema.sql`을 작성합니다. 이후 데이터 품질 규칙과 ETL 흐름, API 명세를 합의하고 시설 검색부터 작은 PR 단위로 구현합니다.
+먼저 공공데이터의 출처와 컬럼을 분석하고, 시설·지역·운동종목·회원·게시글 등 요구사항과 관계를 팀에서 확정합니다. 함수 종속성과 정규화 근거를 문서화한 뒤 ERD 및 `schema.sql`을 작성합니다. 이후 데이터 품질 규칙과 ETL 흐름, API 명세를 합의하고 시설 검색부터 작은 작업 단위로 구현합니다.
