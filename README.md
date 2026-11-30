@@ -306,9 +306,9 @@ git check-ignore .env frontend/.env backend/.env etl/.venv/pyvenv.cfg
 
 ## Git 브랜치 및 PR 협업 규칙
 
-원격 저장소가 비어 있다면 이 구성의 최초 커밋과 기본 브랜치 `main` 설정을 팀에서 먼저 완료합니다. 아래 clone·PR 흐름은 소스가 원격 저장소에 반영된 이후를 기준으로 합니다.
+GitHub 기본 브랜치는 `main`입니다. 초기 환경과 팀 공통 템플릿 커밋을 포함한 `codex/setup-environment` 브랜치는 이력을 보존하기 위해 유지합니다. 팀원 5명 모두 최신 `main`에서 각 작업의 `feature/*` 브랜치를 생성합니다.
 
-1. `main`에는 직접 push하지 않습니다. 최신 `main`에서 작업 브랜치를 만들고 PR로 병합합니다. 초기 환경 구축 브랜치는 `codex/setup-environment`, 이후 팀 작업은 `feat/facility-search`, `docs/erd-v1`, `fix/db-connection`처럼 목적을 드러내는 이름을 사용합니다.
+1. `main`에는 직접 push하지 않습니다. 최신 `main`에서 `feature/facility-search`, `feature/database-schema`, `feature/erd-docs`처럼 목적별 브랜치를 만들고 Pull Request로만 병합합니다. 다른 사람의 브랜치를 삭제하거나 force push하지 않습니다.
 2. PR 하나에는 한 가지 작업 목적을 담습니다. 팀원이 작성한 파일을 삭제·덮어쓰기 전에 변경 목적과 충돌 여부를 확인합니다.
 3. PR에는 변경 내용, 실행·검증 방법과 결과, 관련 이슈, 환경변수·DB 변경 여부를 적습니다. 팀원 최소 1명의 검토를 받은 뒤 병합합니다.
 4. 패키지를 변경했다면 해당 workspace의 `package.json`과 루트 `package-lock.json`을 함께 커밋합니다. 팀원은 병합 후 `npm ci`로 맞춥니다.
@@ -319,8 +319,8 @@ git check-ignore .env frontend/.env backend/.env etl/.venv/pyvenv.cfg
 
 ```powershell
 git switch main
-git pull --ff-only
-git switch -c feat/facility-search
+git pull --ff-only origin main
+git switch -c feature/facility-search
 ```
 
 작업 후 빌드·검증을 수행하고 필요한 파일만 선택하여 커밋합니다. 다음은 프론트엔드를 수정했을 때의 예시이며 실제 변경 파일에 맞게 조정합니다.
@@ -332,10 +332,18 @@ git status --short
 git add frontend/src
 git diff --cached
 git commit -m "feat: 시설 검색 기본 구조 추가"
-git push -u origin feat/facility-search
+git push -u origin feature/facility-search
 ```
 
 이후 GitHub에서 `main`을 대상으로 PR을 생성합니다. DB·ETL 변경은 전체 빌드 외에 해당 SQL 또는 Python 실행 결과도 함께 적습니다.
+
+검토자는 작성자 외 팀원 최소 1명으로 정합니다. 충돌이 있으면 작성자가 자신의 작업 브랜치에서 해결하고 검증한 뒤 다시 push합니다. 병합 후 다른 팀원은 로컬 변경을 정리한 상태에서 `main`으로 전환하여 `git pull --ff-only origin main`을 실행합니다. 기존 작업 브랜치는 담당자와 합의 없이 삭제하지 않습니다.
+
+위 규칙은 팀 협업 규칙입니다. GitHub에서 강제하려면 저장소 관리자가 `main` 대상 브랜치 보호 또는 ruleset에 PR 필수·승인 1명 이상을 별도로 설정해야 합니다.
+
+### 데이터베이스 작업 준비
+
+`feature/database-schema`는 최신 `main`에서 생성한 DB 준비 브랜치입니다. 최종 ERD가 확인되지 않아 현재 `database/schema.sql`은 설명 주석만 유지합니다. [ERD 확정에 필요한 자료와 SQL 검증 계획](docs/erd/README.md)을 먼저 준비하고 팀 검토를 완료한 뒤 SQL을 작성합니다. 이 브랜치는 자동 병합하지 않습니다.
 
 ## 다음 개발 단계
 
