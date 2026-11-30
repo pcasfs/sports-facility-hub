@@ -21,6 +21,14 @@ function port(name: string, fallback: number): number {
   return parsed;
 }
 
+function secret(name: string): string {
+  const value = required(name);
+  if (value.length < 32) {
+    throw new Error(`${name} must be at least 32 characters`);
+  }
+  return value;
+}
+
 const corsOrigin = process.env.CORS_ORIGIN ?? 'http://localhost:5173';
 const originUrl = new URL(corsOrigin);
 if (!['http:', 'https:'].includes(originUrl.protocol) || originUrl.origin !== corsOrigin) {
@@ -36,5 +44,10 @@ export const env = {
     database: process.env.DB_NAME ?? 'sports_facility_hub',
     user: process.env.DB_USER ?? 'sports_app',
     password: required('DB_PASSWORD'),
+  },
+  jwt: {
+    secret: secret('JWT_SECRET'),
+    // 액세스 토큰 수명(초). 리프레시 토큰을 보류했으므로 하루로 둔다.
+    expiresInSeconds: 60 * 60 * 24,
   },
 };

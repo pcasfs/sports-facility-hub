@@ -1,1 +1,2 @@
-# No third-party dependencies yet. Add packages when the input format is confirmed.
+# 시설 ETL(etl/src/facility_etl.py): 엑셀 읽기
+openpyxl==3.1.5
