@@ -18,7 +18,7 @@
 ./etl/.venv/Scripts/python.exe etl/src/facility_etl.py
 ```
 
-결과는 `data/processed/`에 `facility_seed.sql`(적재용), `facility_clean.csv`(검토용, 엑셀에서 열림), `facility_etl_report.md`(단계별 건수와 버린 값 예시)로 저장됩니다.
+결과는 `data/processed/`에 `facility_seed.sql`(적재용), `facility_clean.csv`(검토용, 엑셀에서 열림), `facility_etl_report.md`(단계별 건수와 버린 값 예시)로 저장됩니다. 이 중 `facility_seed.sql`만 Git에 커밋하므로, 정제 규칙을 바꿔 다시 만들었다면 함께 커밋합니다.
 
 ## 환경 구성
 

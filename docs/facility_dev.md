@@ -4,7 +4,8 @@
 
 - 스키마: [`database/facility_draft.sql`](../database/facility_draft.sql)
 - 정제 코드: [`etl/src/facility_etl.py`](../etl/src/facility_etl.py), [`facility_rules.py`](../etl/src/facility_rules.py), [`regions.py`](../etl/src/regions.py)
-- 생성되는 파일 (Git 제외): `data/processed/facility_seed.sql`, `facility_clean.csv`, `facility_etl_report.md`
+- 적재용 SQL (커밋됨): `data/processed/facility_seed.sql`. ETL을 다시 실행하면 이 파일이 새로 만들어집니다.
+- 검토용 파일 (Git 제외): `data/processed/facility_clean.csv`, `facility_etl_report.md`
 
 ## 데이터 현황
 
@@ -106,7 +107,8 @@ ERD 메모의 규칙을 따릅니다.
 DB 컨테이너가 떠 있고 `community_draft.sql`이 이미 적용된 상태에서, 프로젝트 루트에서 실행합니다.
 
 ```bash
-# 1) 정제 (data/raw의 엑셀과 행정동 경계 파일 필요, etl/README.md 참고)
+# 1) 정제 (선택. facility_seed.sql이 커밋되어 있으므로 정제 규칙을 바꿀 때만 실행.
+#    data/raw의 엑셀과 행정동 경계 파일 필요, etl/README.md 참고)
 ./etl/.venv/Scripts/python.exe etl/src/facility_etl.py
 
 # 2) 시설 테이블 생성 (시설 테이블만 DROP 후 재생성)
