@@ -7,7 +7,7 @@
 | 메서드 | 경로 | 설명 |
 | --- | --- | --- |
 | GET | `/facilities` | 시설 검색 (20개씩) |
-| GET | `/facilities/stats` | 홈 화면용 집계 `{ total, bySido: [{ sidoCode, sidoName, count }], bySport: [{ exerciseId, exerciseName, count }] }`. 종목별은 시설 수가 많은 순 |
+| GET | `/facilities/stats` | 홈 화면용 집계 `{ total, bySido: [{ sidoCode, sidoName, count }], bySport: [{ exerciseId, exerciseName, count }], noSport }`. 종목별은 시설 수가 많은 순. `noSport`는 종목을 특정할 수 없는 시설 수(홈의 '기타') |
 | GET | `/facilities/:facilityId` | 시설 상세 + 예약 안내 |
 
 ## 시설 검색 `GET /facilities`
@@ -18,7 +18,7 @@
 | --- | --- | --- |
 | `sidoCode` | 시도 코드 | 시/도 |
 | `sigunguCode` | 시군구 코드 | 시/군/구. 있으면 `sidoCode`보다 우선 |
-| `exerciseId` | 종목 번호 | 그 종목을 운영하는 시설 |
+| `exerciseId` | 종목 번호 또는 `none` | 그 종목을 운영하는 시설. `none`이면 종목을 특정할 수 없는 시설(체육관·다목적경기장 등) |
 | `q` | 1~50자 | 시설 이름 일부 |
 | `paid` | `free` \| `paid` | 유료 사용 여부 |
 | `online` | `true` | 인터넷 예약이 가능한 시설만 (기준은 아래 "예약 안내") |

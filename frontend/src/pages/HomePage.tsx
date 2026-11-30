@@ -100,6 +100,16 @@ export function HomePage() {
                   </Link>
                 </li>
               ))}
+              {/* 체육관·다목적경기장처럼 종목을 특정할 수 없는 시설 */}
+              <li>
+                <Link to="/facilities?exerciseId=none" title="종목을 특정할 수 없는 시설 (체육관·다목적경기장 등)">
+                  <span className="sport-icon" aria-hidden="true">
+                    🏟️
+                  </span>
+                  기타
+                  <span className="sport-count">{count(stats.data?.noSport)}</span>
+                </Link>
+              </li>
             </ul>
             <Link to="/facilities" className="sport-panel-more">
               전체 종목 보기 ›
@@ -259,6 +269,7 @@ function RegionSearch({ exercises }: { exercises: Exercise[] }) {
             {exercise.exerciseName}
           </option>
         ))}
+        <option value="none">기타 (종목 미지정)</option>
       </select>
       <button type="submit" className="primary">
         검색

@@ -53,7 +53,8 @@ export interface FacilityDetailRow {
 export interface FacilityFilter {
   sidoCode: number | null;
   sigunguCode: number | null;
-  exerciseId: number | null;
+  // 'none': 종목을 특정할 수 없는 시설(체육관·다목적경기장 등)만
+  exerciseId: number | 'none' | null;
   keyword: string | null;
   paid: boolean | null;
   // true면 인터넷 예약이 가능한 시설만
@@ -96,7 +97,9 @@ function buildWhere(filter: FacilityFilter): { where: string; params: unknown[] 
     conditions.push('sg.sido_code = ?');
     params.push(filter.sidoCode);
   }
-  if (filter.exerciseId !== null) {
+  if (filter.exerciseId === 'none') {
+    conditions.push('NOT EXISTS (SELECT 1 FROM Facility_sport fs WHERE fs.facility_id = f.facility_id)');
+  } else if (filter.exerciseId !== null) {
     conditions.push('EXISTS (SELECT 1 FROM Facility_sport fs WHERE fs.facility_id = f.facility_id AND fs.exercise_id = ?)');
     params.push(filter.exerciseId);
   }
@@ -213,11 +216,17 @@ export interface FacilityStats {
   total: number;
   bySido: { sidoCode: number; sidoName: string; count: number }[];
   bySport: { exerciseId: number; exerciseName: string; count: number }[];
+  // 종목을 특정할 수 없는 시설 수 (홈 화면의 '기타')
+  noSport: number;
 }
 
 // 홈 화면용 집계: 전체 시설 수, 시도별·종목별 시설 수
 export async function countFacilities(): Promise<FacilityStats> {
   const [totalRows] = await pool.query<RowDataPacket[]>('SELECT COUNT(*) AS total FROM Facility');
+  const [noSportRows] = await pool.query<RowDataPacket[]>(
+    `SELECT COUNT(*) AS total FROM Facility f
+     WHERE NOT EXISTS (SELECT 1 FROM Facility_sport fs WHERE fs.facility_id = f.facility_id)`,
+  );
   const [sidoRows] = await pool.query<RowDataPacket[]>(
     `SELECT s.sido_code AS sidoCode, s.sido_name AS sidoName, COUNT(*) AS count
      FROM Location l
@@ -237,5 +246,6 @@ export async function countFacilities(): Promise<FacilityStats> {
     total: Number(totalRows[0]?.total ?? 0),
     bySido: sidoRows.map((row) => toNumber(row as FacilityStats['bySido'][number])),
     bySport: sportRows.map((row) => toNumber(row as FacilityStats['bySport'][number])),
+    noSport: Number(noSportRows[0]?.total ?? 0),
   };
 }
