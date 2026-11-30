@@ -644,6 +644,42 @@ label.chip {
   overflow-wrap: anywhere;
 }
 
+/* 상세 화면 지도 */
+.map-header {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  align-items: baseline;
+  justify-content: space-between;
+  margin-bottom: 0.8rem;
+}
+
+.map-header h2 {
+  margin: 0;
+}
+
+.facility-map {
+  display: block;
+  width: 100%;
+  height: 20rem;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+}
+
+.map-empty {
+  margin: 0;
+  padding: 2rem 1rem;
+  text-align: center;
+  background: var(--bg);
+  border-radius: 8px;
+}
+
+@media (max-width: 30rem) {
+  .facility-map {
+    height: 15rem;
+  }
+}
+
 /* 홈 */
 
 /* 홈은 화면 끝까지 이어지는 띠(band) 여러 개로 구성 */

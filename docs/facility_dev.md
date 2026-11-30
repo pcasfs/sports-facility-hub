@@ -178,5 +178,5 @@ API 명세는 [`docs/api/facility.md`](api/facility.md)에 있습니다.
 - [x] 시설 검색 API 명세 (`docs/api/facility.md`)
 - [x] 시설 검색·상세 API와 화면
 - [ ] 휴관일 원문(명절·격주 등)을 보여줄지 결정. 보여주려면 `Facility`에 원문 컬럼 추가 필요
-- [ ] 지도 표시(현재는 카카오맵 외부 링크만 제공)
+- [x] 지도 표시: 상세 화면 "위치" 카드에 OpenStreetMap 임베드, 카카오맵 링크는 크게 보기용으로 유지
 - [ ] ERD 확정 후 `database/schema.sql`로 이전
