@@ -5,7 +5,7 @@
 ## 이 문서의 용도
 - **기준은 팀 ERD(ERDCloud)**입니다. 아래 그림(`erd.drawio.svg`)은 ERD를 그대로 옮긴 것으로, ERD가 빠짐없이 반영됐는지 확인하는 용도입니다.
 - ERD와 실제 스키마(`database/community_draft.sql`, `database/facility_draft.sql`)가 다르거나, 개발하면서 바뀐 점은 **"반영 필요 사항"**에 모아 관리합니다. 반영이 끝나면 체크하고, ERD와 그림을 함께 고칩니다.
-- **현재 상태 (2026-12-03)**: ERDCloud 수정판(`Copy of 논리적설계`)이 실제 스키마와 일치합니다. 테이블 16개, FK 20개(Post 복합 FK 포함)를 SQL Export로 대조했습니다.
+- **현재 상태 (2026-12-03)**: ERDCloud 수정판(`Copy of 논리적설계`)이 실제 스키마와 일치합니다. 테이블 16개, FK 21개(Post 복합 FK 2줄 포함)를 SQL Export로 대조했습니다. 기준 커밋: `a417d4a`(커뮤니티 활동 지역 추가).
 
 ![ERD](erd.drawio.svg)
 
@@ -22,6 +22,7 @@
 | [x] | `Closed_day.day_of_week` | 메모: 0=일~6=토 (또는 1=월~7=일) | PK, NOT NULL, 1=월 … 7=일, 8=공휴일 (CHECK 1~8) |
 | [x] | 시군구 코드 메모 | 법정동/행정동 중 고민 필요 | 행정표준코드(시도 2자리, 시군구 5자리), 2026-10-01 행정구역 |
 | [x] | `Community.owner_id` | (예전 카피 기준) 없음 | `Member` FK, 비식별 관계 |
+| [x] | `Community.sigungu_code` | 없음 (2026-12-01 SQL에 추가됨) | `INT NULL`, 활동 지역, `sigungu` FK, 비식별 관계 |
 
 ### 남은 사항
 | | 위치 | 현재 ERD | 실제 스키마 (SQL) | 고칠 쪽 | 비고 |
@@ -29,6 +30,7 @@
 | [ ] | 팀 원본 ERD | 카피에만 반영됨 | — | 원본 ERD | 원본에 위 항목 반영하거나 수정판을 원본으로 교체 |
 | [ ] | `Facility` ↔ `Fee_detail` | 1:0..1 | 모든 시설에 1행씩 적재 | ERD (선택) | 1:1이 실제 데이터에 더 맞음 |
 | [ ] | 삭제 규칙 | 표시 없음 | 하위 테이블 `ON DELETE CASCADE`, `Community.owner_id`만 RESTRICT | ERD 메모 (선택) | ERD 도구에 표시가 안 되면 메모로 남김 |
+| [ ] | `Post.updated_at` (수정일) | 없음 | 없음 | ERD·SQL (기능 개발 시) | `docs/community_spec.md` 게시글 7번(선택 기능)에 "ERD 변경 필요"로 표시됨 |
 | [ ] | `database/schema.sql` | — | 비어 있음 (draft 파일 2개에 나뉘어 있음) | SQL | ERD 확정 후 `schema.sql`로 합치기 (README 규칙) |
 
 새로 발견한 차이는 "남은 사항" 표에 행을 추가합니다.
@@ -54,6 +56,7 @@
 | `Facility_apply` PK | `facility_id` 단독 | `(facility_id, apply_method)` | 시설 하나에 신청방법이 여러 개 |
 | `Closed_day` PK | `facility_id` 단독, `day_of_week` NULL | `(facility_id, day_of_week)`, NOT NULL | 휴관 요일이 여러 개 |
 | `Closed_day` 연결 | `Operating_hours` | `Facility` | 시설의 휴관일 |
+| `Community.sigungu_code` | 없음 | `INT NULL`, `sigungu` FK | 커뮤니티 활동 지역 (2026-12-01, `database/migrations/20261201_community_activity_region.sql`). 기존 커뮤니티는 NULL로 보존 |
 
 ## 설계 메모 (ERD 메모 + 현재 결정 사항)
 
@@ -61,6 +64,7 @@
 - **시군구 ↔ 회원 (1:N)**: 시군구 PK를 회원 FK로 넣었습니다. 거주지는 선택 입력이라 NULL을 허용합니다.
 - **M:N 해소**: 커뮤니티↔회원은 `Community_Member`, 운동종목↔회원은 `Member_favor`, 시설↔운동종목은 `Facility_sport`로 풀었습니다. 모두 두 FK를 묶은 복합 PK라서 같은 조합을 두 번 넣을 수 없습니다.
 - **운동종목 ↔ 커뮤니티 (1:N)**: 운동종목 PK를 커뮤니티 FK로 넣었습니다.
+- **시군구 ↔ 커뮤니티 (1:N, 활동 지역)**: `Community.sigungu_code`가 `sigungu`를 참조합니다. 기존 커뮤니티를 보존하려고 NULL을 허용하며, 신규 커뮤니티는 화면에서 시군구를 필수로 고릅니다.
 - **방장 (`Community.owner_id`)**: `Community_Member`가 아니라 `Member`를 참조합니다. `Community_Member`를 참조하면 두 테이블이 서로를 먼저 요구해서 INSERT 순서가 막히기 때문입니다. 커뮤니티를 만들 때 방장의 `Community_Member` 행을 같은 트랜잭션에서 함께 넣습니다.
 - **커뮤니티 역할 (`Community_Member.role`)**: `MEMBER` / `ADMIN`. 관리자는 방장이 승격시킵니다. 방장 자신은 `owner_id`로 구분합니다.
 - **커뮤니티 회원 ↔ 게시글 (1:N)**: `Post (member_id, community_id)`가 `Community_Member`를 복합 FK로 참조합니다. 그래서 커뮤니티에 가입한 회원만 글을 쓸 수 있고, 이 규칙을 DB가 보장합니다.
