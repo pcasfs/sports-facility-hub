@@ -1,0 +1,71 @@
+# ERD
+
+공공 체육시설 검색 사이트의 데이터베이스 설계입니다.
+
+## 이 문서의 용도
+- **기준은 팀 ERD 이미지**입니다. 아래 그림(`erd.drawio.svg`)은 이미지를 그대로 옮긴 것으로, 이미지가 빠짐없이 반영됐는지 확인하는 용도입니다.
+- 이미지와 실제 스키마(`database/community_draft.sql`, `database/facility_draft.sql`)가 다르거나, 개발하면서 바뀐 점은 **"반영 필요 사항"**에 모아 관리합니다. 반영이 끝나면 체크하고, 이미지와 다이어그램을 함께 고칩니다.
+- 그림에서 빨간 행과 `⚠` 표시는 이미지와 SQL이 다른 곳입니다.
+
+![ERD](erd.drawio.svg)
+
+> 그림 수정: `erd.drawio.svg`를 [draw.io](https://app.diagrams.net) 또는 VS Code의 "Draw.io Integration" 확장으로 열어 편집하고 그대로 저장합니다. 같은 파일 안에 편집용 데이터가 들어 있어서 다시 열어 고칠 수 있습니다.
+
+## 반영 필요 사항 (2026-12-03 기준, 이미지 ERD ↔ 실제 스키마)
+
+| | 위치 | 이미지 ERD | 실제 스키마 (SQL) | 고칠 쪽 | 이유 |
+|---|---|---|---|---|---|
+| [ ] | `Facility_apply.apply_method` | PK인데 NULL | NOT NULL | 이미지 | PK 컬럼은 NULL이 될 수 없음 |
+| [ ] | `Closed_day.facility_id` | AUTO_INCREMENT | 없음 | 이미지 | FK이자 복합 PK라 자동 증가하면 안 됨 |
+| [ ] | `Closed_day.day_of_week` 메모 | 0=일~6=토 (또는 1=월~7=일) | 1=월 … 7=일, 8=공휴일 (CHECK 1~8) | 이미지 | 공휴일 휴관이 많아 8을 따로 둠 |
+| [ ] | `Facility` ↔ `Fee_detail` | 1:0..1 | 모든 시설에 1행씩 적재 | 이미지(선택) | 1:1이 실제 데이터에 더 맞음 |
+| [ ] | 시군구 코드 메모 | 법정동/행정동 중 고민 필요 | 행정표준코드(시도 2자리, 시군구 5자리), 2026-10-01 행정구역 | 이미지 | 이미 결정됨 |
+| [ ] | 삭제 규칙 | 표시 없음 | 하위 테이블 `ON DELETE CASCADE`, `Community.owner_id`만 RESTRICT | 이미지 메모 추가(선택) | ERD 도구에 표시가 안 되면 메모로 남김 |
+| [ ] | `database/schema.sql` | — | 비어 있음 (draft 파일 2개에 나뉘어 있음) | SQL | ERD 확정 후 `schema.sql`로 합치기 (README 규칙) |
+
+새로 발견한 차이는 이 표에 행을 추가합니다.
+
+## 이미지 ERD 변경 이력
+
+### 2026-12-03판 (초기판 대비, 이미지에 반영 완료)
+| 항목 | 초기판 | 현재 | 이유 |
+|---|---|---|---|
+| `Member.gender`, `birth_date` | NOT NULL | NULL | 회원가입 필수값을 아이디·비밀번호·이름·닉네임으로 줄임 |
+| `Exercise_list.exercise_name` | — | UNIQUE | 같은 종목 중복 방지 |
+| `Community.description` | 없음 | `VARCHAR(500) NULL` | 커뮤니티 소개글 |
+| `Community.owner_id` | 없음 | `Member` FK | 방장 구분 (`Community_Member`를 참조하면 INSERT 순서가 막힘) |
+| `Community_Member.role` | 없음 | `ENUM('MEMBER','ADMIN')`, 기본값 `'MEMBER'` | 커뮤니티 관리자 |
+| `Facility.phone` | NOT NULL | NULL | 운동시설의 약 8%(243곳)가 전화번호 없음 |
+| `Facility.amenities` | 없음 | `VARCHAR(300) NULL` | 기능 명세의 부대시설 정보 |
+| `Facility_apply` PK | `facility_id` 단독 | `(facility_id, apply_method)` | 시설 하나에 신청방법이 여러 개 |
+| `Closed_day` PK | `facility_id` 단독, `day_of_week` NULL | `(facility_id, day_of_week)`, NOT NULL | 휴관 요일이 여러 개 |
+| `Closed_day` 연결 | `Operating_hours` | `Facility` | 시설의 휴관일 |
+
+## 설계 메모 (이미지 메모 + 현재 결정 사항)
+
+### 관계와 정규화
+- **시군구 ↔ 회원 (1:N)**: 시군구 PK를 회원 FK로 넣었습니다. 거주지는 선택 입력이라 NULL을 허용합니다.
+- **M:N 해소**: 커뮤니티↔회원은 `Community_Member`, 운동종목↔회원은 `Member_favor`, 시설↔운동종목은 `Facility_sport`로 풀었습니다. 모두 두 FK를 묶은 복합 PK라서 같은 조합을 두 번 넣을 수 없습니다.
+- **운동종목 ↔ 커뮤니티 (1:N)**: 운동종목 PK를 커뮤니티 FK로 넣었습니다.
+- **방장 (`Community.owner_id`)**: `Community_Member`가 아니라 `Member`를 참조합니다. `Community_Member`를 참조하면 두 테이블이 서로를 먼저 요구해서 INSERT 순서가 막히기 때문입니다. 커뮤니티를 만들 때 방장의 `Community_Member` 행을 같은 트랜잭션에서 함께 넣습니다.
+- **커뮤니티 역할 (`Community_Member.role`)**: `MEMBER` / `ADMIN`. 관리자는 방장이 승격시킵니다. 방장 자신은 `owner_id`로 구분합니다.
+- **커뮤니티 회원 ↔ 게시글 (1:N)**: `Post (member_id, community_id)`가 `Community_Member`를 복합 FK로 참조합니다. 그래서 커뮤니티에 가입한 회원만 글을 쓸 수 있고, 이 규칙을 DB가 보장합니다.
+- **게시글·회원 ↔ 댓글 (1:N)**: 댓글 테이블에 게시글과 회원 PK를 FK로 넣었습니다. 로그인한 회원은 커뮤니티 가입 여부와 관계없이 댓글을 쓸 수 있습니다.
+- **신청방법 (`Facility_apply`)**: 원본에는 "방문+전화"처럼 여러 값이 한 칸에 들어 있어서 1NF 위반입니다. 별도 테이블로 빼고 PK를 `(facility_id, apply_method)`로 했습니다. 값은 `인터넷`, `방문`, `전화`, `팩스`, `이메일`, `우편`, `공문`, `자유이용` 8가지입니다.
+- **휴관일 (`Closed_day`)**: "월+화"처럼 여러 값이 들어가면 1NF 위반이라 별도 테이블로 뺐습니다. PK는 `(facility_id, day_of_week)`이고, `day_of_week`는 1=월 … 7=일, 8=공휴일입니다(CHECK 1~8). 행이 없으면 연중무휴이거나, 매주 반복되지 않는 휴관(명절·격주 등)만 있는 시설입니다.
+- **시도 분리 (3NF)**: 시군구 코드 → 시도 → 시도 이름의 이행종속을 없애려고 `sido` 테이블을 따로 뺐습니다. 예) 충청남도 천안시 동남구 병천면 충절로 1600 → 시군구 코드 44131(천안시 동남구), 도로명주소 "병천면 충절로 1600".
+- **시군구 코드**: 행정표준코드(시도 2자리, 시군구 5자리)를 씁니다. 2026-10-01 기준 행정구역 전체(시도 16, 시군구 256)를 적재했습니다.
+- **삭제 규칙**: 시설 하위 테이블 6개는 `ON DELETE CASCADE`입니다. 커뮤니티를 지우면 가입 정보 → 게시글 → 댓글이 함께 지워집니다. `Community.owner_id`만 RESTRICT라서, 방장인 커뮤니티가 있는 회원은 삭제되지 않습니다.
+
+### 요금 (`Fee_detail`)
+- `base_usage_min`, `overtime_unit_min`: 분 단위입니다. 최대 65,535분이면 충분해서 SMALLINT를 씁니다.
+- `is_paid`: 유료/무료 두 가지 값이고, 검색 필터에 쓰기 때문에 NOT NULL입니다.
+- `min_fee`, `max_fee`, `overtime_fee`: 원 단위이고, 음수가 없어서 UNSIGNED입니다.
+
+| 상황 | `is_paid` | `min_fee` | `max_fee` |
+|---|---|---|---|
+| 무료 | FALSE | 0 | NULL |
+| 유료, 요금 공개 | TRUE | 원본 값 | 원본 값 |
+| 유료, 요금 미공개 | TRUE | NULL | NULL |
+
+`min_fee`만으로는 유료/무료를 구분할 수 없어서 `is_paid`를 따로 둡니다. 원본에 유료인데 최저·최고 요금이 모두 비어 있는 행이 있어서, 요금 미공개는 NULL로 저장합니다.
