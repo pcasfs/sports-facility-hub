@@ -61,9 +61,11 @@ COLUMNS = {
     "주말운영종료시각": "we_end",
     "유료사용여부": "paid",
     "사용기준시간": "base_hours",
+    "사용기준시간(분)": "base_minutes",
     "최저요금": "min_fee",
     "최고요금": "max_fee",
     "초과사용단위시간": "ot_unit",
+    "초과사용단위시간(분)": "ot_unit_minutes",
     "초과최저요금": "ot_min_fee",
     "수용가능인원수": "capacity",
     "면적": "area",
@@ -133,6 +135,12 @@ def read_rows(path: Path) -> list[dict]:
     it = ws.iter_rows(values_only=True)
     header = next(it)
     missing = set(COLUMNS) - set(header)
+    for alternatives in (
+        {"사용기준시간", "사용기준시간(분)"},
+        {"초과사용단위시간", "초과사용단위시간(분)"},
+    ):
+        if alternatives.intersection(header):
+            missing.difference_update(alternatives)
     if missing:
         raise SystemExit(f"원본 엑셀에 필요한 컬럼이 없습니다: {sorted(missing)}")
     idx = {COLUMNS[h]: i for i, h in enumerate(header) if h in COLUMNS}
@@ -277,7 +285,11 @@ def transform(rows: list[dict], regions: RegionIndex, report: Report) -> list[Fa
         is_paid, min_fee, max_fee = fee_values(row["paid"], row["min_fee"], row["max_fee"])
         if is_paid and min_fee is None:
             report.add("유료인데 요금 미공개 (min_fee NULL)")
-        ot_unit = duration_to_minutes(row["ot_unit"])
+        ot_unit = (
+            to_uint(row["ot_unit_minutes"])
+            if row.get("ot_unit_minutes") not in (None, "")
+            else duration_to_minutes(row.get("ot_unit"))
+        )
         ot_fee = row["ot_min_fee"]
         if ot_fee in (None, "") or (int(ot_fee) == 0 and ot_unit is None) or not is_paid:
             ot_fee = None
@@ -319,7 +331,11 @@ def transform(rows: list[dict], regions: RegionIndex, report: Report) -> list[Fa
                 sports=row["sports"],
                 apply_methods=methods,
                 is_paid=is_paid,
-                base_usage_min=hours_to_minutes(row["base_hours"]),
+                base_usage_min=(
+                    to_uint(row["base_minutes"])
+                    if row.get("base_minutes") not in (None, "")
+                    else hours_to_minutes(row.get("base_hours"))
+                ),
                 min_fee=min_fee,
                 max_fee=max_fee,
                 overtime_unit_min=ot_unit,

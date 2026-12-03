@@ -271,12 +271,12 @@ def to_uint(raw: object) -> int | None:
     return value if value > 0 else None
 
 
-def fee_values(paid_flag: str, min_fee: object, max_fee: object) -> tuple[bool, int | None, int | None]:
+def fee_values(paid_flag: object, min_fee: object, max_fee: object) -> tuple[bool, int | None, int | None]:
     """ERD 규칙: 무료면 (False, 0, NULL), 유료면 원본 값(없으면 NULL = 요금 미공개).
 
     유료인데 최저·최고요금이 모두 0이면 실제 요금이 아니라 미입력으로 보고 NULL로 둔다.
     """
-    is_paid = str(paid_flag).strip().upper() == "Y"
+    is_paid = str(paid_flag).strip().upper() in {"Y", "1", "1.0", "TRUE"}
     if not is_paid:
         return False, 0, None
     lo = int(min_fee) if min_fee not in (None, "") else None
