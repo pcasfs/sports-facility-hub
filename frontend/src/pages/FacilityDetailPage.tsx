@@ -19,6 +19,12 @@ function Value({ children }: { children: ReactNode }) {
   return children === null || children === undefined || children === '' ? <span className="muted">-</span> : <>{children}</>;
 }
 
+// 휴관일 원문이 요일·공휴일·연중무휴만으로 되어 있으면 Closed_day로 이미 다 표현된 것이라 true.
+// 예: '법정 공휴일', '매주 월요일', '일+공휴일' → true / '설 연휴+추석 연휴', '두번째+네번째 월요일' → false
+function isCoveredByClosedDays(note: string): boolean {
+  return note.replace(/매주|법정|대체|공휴일|연중무휴|휴관|휴무|요일|및|[월화수목금토일]|[+,·/\s]/g, '') === '';
+}
+
 function ExternalLink({ href, children }: { href: string; children: ReactNode }) {
   return (
     <a href={href} target="_blank" rel="noopener noreferrer">
@@ -46,6 +52,8 @@ export function FacilityDetailPage() {
   const reservationUrl = safeUrl(detail.reservation.url);
   const homepageUrl = safeUrl(detail.homepageUrl);
   const introUrl = safeUrl(detail.imageUrl);
+  // 종목을 정할 수 없는 시설(체육관 등)은 홈 화면 분류처럼 '기타'로 보여준다.
+  const sportNames = detail.sports.length > 0 ? detail.sports.map((sport) => sport.exerciseName) : ['기타'];
 
   const feeNotes: string[] = [];
   if (detail.baseUsageMin !== null) feeNotes.push(`기준 ${formatMinutes(detail.baseUsageMin)}`);
@@ -69,9 +77,9 @@ export function FacilityDetailPage() {
 
       <section className="card">
         <div className="tag-row">
-          {detail.sports.map((sport) => (
-            <span key={sport.exerciseId} className="tag">
-              {sport.exerciseName}
+          {sportNames.map((name) => (
+            <span key={name} className="tag">
+              {name}
             </span>
           ))}
         </div>
@@ -125,12 +133,20 @@ export function FacilityDetailPage() {
           <dt>휴관일</dt>
           <dd>
             {formatClosedDays(detail.closedDays)}
-            <br />
-            {/* 원문에는 Closed_day에 담지 못한 명절·격주 휴관도 들어 있다. 원문이 없으면 안내만 보여준다. */}
+            {/* 원문에는 Closed_day에 담지 못한 명절·격주 휴관도 들어 있다.
+                원문이 위 값과 같은 뜻이면 숨기고, 원문이 없으면 안내만 보여준다. */}
             {detail.closedDayNote ? (
-              <span className="muted">{detail.closedDayNote}</span>
+              !isCoveredByClosedDays(detail.closedDayNote) && (
+                <>
+                  <br />
+                  <span className="muted">({detail.closedDayNote})</span>
+                </>
+              )
             ) : (
-              <span className="hint">명절·격주 휴관 등은 시설에 문의하세요.</span>
+              <>
+                <br />
+                <span className="hint">명절·격주 휴관 등은 시설에 문의하세요.</span>
+              </>
             )}
           </dd>
 
@@ -167,7 +183,7 @@ export function FacilityDetailPage() {
 
           <dt>운동 종목</dt>
           <dd>
-            <Value>{detail.sports.map((sport) => sport.exerciseName).join(', ')}</Value>
+            {sportNames.join(', ')}
           </dd>
 
           <dt>홈페이지</dt>
