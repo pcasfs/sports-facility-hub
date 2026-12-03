@@ -128,7 +128,7 @@ export function FacilityDetailPage() {
             <br />
             {/* 원문에는 Closed_day에 담지 못한 명절·격주 휴관도 들어 있다. 원문이 없으면 안내만 보여준다. */}
             {detail.closedDayNote ? (
-              <span className="muted">원문: {detail.closedDayNote}</span>
+              <span className="muted">{detail.closedDayNote}</span>
             ) : (
               <span className="hint">명절·격주 휴관 등은 시설에 문의하세요.</span>
             )}
