@@ -6,7 +6,7 @@
 - **기준은 팀 ERD(ERDCloud)**입니다. 아래 그림(`erd.drawio.svg`)은 ERD를 그대로 옮긴 것으로, ERD가 빠짐없이 반영됐는지 확인하는 용도입니다.
 - ERD와 실제 스키마(`database/community_draft.sql`, `database/facility_draft.sql`)가 다르거나, 개발하면서 바뀐 점은 **"반영 필요 사항"**에 모아 관리합니다. 반영이 끝나면 체크하고, ERD와 그림을 함께 고칩니다.
 - **현재 상태 (2026-12-03)**: 팀 원본 ERD(`논리적설계`)에 개발 반영사항을 업데이트했습니다. 테이블 16개, FK 21개(Post 복합 FK 2줄 포함)를 SQL Export로 대조했고, **`Facility.image_url` 하나만 다릅니다**(팀 결정으로 ERD에서 제외, 아래 "남은 사항" 참고). 기준 커밋: `a417d4a`.
-- **추가 결정 (2026-12-03 저녁)**: `Facility.closed_day_note`(휴관일 원문)를 추가했습니다. SQL·코드·그림에는 반영했고, 팀 원본 ERD(ERDCloud)에는 아래 "남은 사항"대로 반영해야 합니다.
+- **추가 결정 (2026-12-03 저녁)**: `Facility.closed_day_note`(휴관일 원문)를 추가했습니다. SQL·코드·그림과 팀 원본 ERD(ERDCloud `논리적설계`) 모두 반영했습니다.
 
 ![ERD](erd.drawio.svg)
 
@@ -31,7 +31,7 @@
 | | 위치 | 현재 ERD | 실제 스키마 (SQL) | 고칠 쪽 | 비고 |
 |---|---|---|---|---|---|
 | [ ] | `Facility.image_url` (시설사진정보) | 없음 (**팀 결정: 사진 대신 위치정보로 지도 표시**) | 있음 `VARCHAR(500) NULL` | SQL·코드 | 시설 담당과 협의 후 제거. 사용처: `database/facility_draft.sql`, `etl/src/facility_etl.py`(+`data/processed/facility_seed.sql` 재생성), `backend/src/repositories/facility.repository.ts`, `frontend/src/api/types.ts`, `frontend/src/pages/FacilityDetailPage.tsx`(시설 소개 링크로 사용 중), `docs/api/facility.md`, `docs/facility_dev.md` |
-| [ ] | `Facility.closed_day_note` (휴관일 원문) | 없음 | `VARCHAR(100) NULL` (2026-12-03 추가, 마이그레이션 `20261203_facility_closed_day_note.sql`) | ERD | ERDCloud `Facility`에 일반 필드(파란 `+`)로 추가: 논리명 `휴관일 원문`, 타입 `VARCHAR(100)`, NULL 허용, 코멘트 `표시용, 검색은 Closed_day`. 값은 ETL을 다시 돌려 `facility_seed.sql`을 새로 만들어야 채워짐 |
+| [ ] | `Facility.closed_day_note` 값 검증 | 있음 (ERDCloud 반영 완료) | `facility_seed.sql`에 3,064곳 값 추가 (2026-12-03) | 데이터 (확인만) | 팀 원본 엑셀로 ETL을 다시 돌렸을 때 현재 `facility_seed.sql`과 같은지 한 번 확인. 이번 값은 다른 버전의 엑셀에서 뽑아 `facility_id`로 맞춰 넣었음(`Closed_day` 1,337행이 완전히 일치하는 것으로 대응 확인) |
 | [ ] | `Facility` ↔ `Fee_detail` | 1:0..1 | 모든 시설에 1행씩 적재 | ERD (선택) | 1:1이 실제 데이터에 더 맞음 |
 | [ ] | `Post.updated_at` (수정일) | 없음 | 없음 | ERD·SQL (기능 개발 시) | `docs/community_spec.md` 게시글 7번(선택 기능)에 "ERD 변경 필요"로 표시됨 |
 | [ ] | `database/schema.sql` | — | 비어 있음 (draft 파일 2개에 나뉘어 있음) | SQL | ERD 확정 후 `schema.sql`로 합치기 (README 규칙) |
@@ -56,7 +56,7 @@
 | `Community_Member.role` | 없음 | `ENUM('MEMBER','ADMIN')`, 기본값 `'MEMBER'` | 커뮤니티 관리자 |
 | `Facility.phone` | NOT NULL | NULL | 운동시설의 약 8%(243곳)가 전화번호 없음 |
 | `Facility.amenities` | 없음 | `VARCHAR(300) NULL` | 기능 명세의 부대시설 정보 |
-| `Facility.closed_day_note` | 없음 | `VARCHAR(100) NULL` | 팀 결정(2026-12-03): `Closed_day`에 담지 못하는 명절·격주 휴관 때문에 설·추석에만 쉬는 82곳이 연중무휴처럼 보여서, 원문을 표시용으로 보존. 시설의 단일값 속성이라 변환 규칙 1에 따라 `Facility` 컬럼. 검색은 계속 `Closed_day`로 함 |
+| `Facility.closed_day_note` | 없음 | `VARCHAR(100) NULL` | 팀 결정(2026-12-03): `Closed_day`에 담지 못하는 명절·격주 휴관 때문에 `Closed_day` 행이 없는 시설 중 718곳(원문에 설·추석 등 명절 휴관이 있음)이 정기 휴관일 없음으로 보여서, 원문을 표시용으로 보존. 시설의 단일값 속성이라 변환 규칙 1에 따라 `Facility` 컬럼. 검색은 계속 `Closed_day`로 함 |
 | `Facility.image_url` | `VARCHAR(500) NULL` | **제외** | 팀 결정(2026-12-03): 사진 대신 `Location`의 위도·경도로 지도 표시. 원본 값도 대부분 이미지가 아닌 소개 웹페이지 주소였음 |
 | `Facility_apply` PK | `facility_id` 단독 | `(facility_id, apply_method)` | 시설 하나에 신청방법이 여러 개 |
 | `Closed_day` PK | `facility_id` 단독, `day_of_week` NULL | `(facility_id, day_of_week)`, NOT NULL | 휴관 요일이 여러 개 |
