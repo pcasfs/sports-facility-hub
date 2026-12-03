@@ -168,4 +168,5 @@ export interface FacilityStats {
   total: number;
   bySido: { sidoCode: number; sidoName: string; count: number }[];
   bySport: { exerciseId: number; exerciseName: string; count: number }[];
+  noSport: number;
 }

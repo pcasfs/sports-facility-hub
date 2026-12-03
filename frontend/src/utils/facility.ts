@@ -64,6 +64,15 @@ export function mapUrl(facility: {
   return `https://map.kakao.com/?q=${encodeURIComponent(facility.roadAddress)}`;
 }
 
+// 상세 화면에 넣을 OpenStreetMap 임베드 주소. API 키 없이 쓸 수 있다. 좌표가 없으면 null
+export function embedMapUrl(facility: { latitude: number | null; longitude: number | null }): string | null {
+  const { latitude: lat, longitude: lng } = facility;
+  if (lat === null || lng === null) return null;
+  const delta = 0.004; // 시설 주변 수백 m 정도가 보이는 범위
+  const bbox = [lng - delta, lat - delta, lng + delta, lat + delta].join(',');
+  return `https://www.openstreetmap.org/export/embed.html?bbox=${bbox}&layer=mapnik&marker=${lat},${lng}`;
+}
+
 // 검색 시간 선택지: 30분 단위. 끝 시각은 24:00까지
 function halfHours(fromMinutes: number, toMinutes: number): string[] {
   const options: string[] = [];

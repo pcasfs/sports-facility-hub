@@ -62,7 +62,7 @@ function readFilter(query: Query): Omit<FacilityFilter, 'limit' | 'offset'> {
   return {
     sidoCode: optionalId(query, 'sidoCode', '시도'),
     sigunguCode: optionalId(query, 'sigunguCode', '시군구'),
-    exerciseId: optionalId(query, 'exerciseId', '운동 종목'),
+    exerciseId: queryText(query, 'exerciseId') === 'none' ? 'none' : optionalId(query, 'exerciseId', '운동 종목'),
     keyword: readSearch(query.q),
     paid: paidText === null ? null : paidText === 'paid',
     online: onlineText === 'true',

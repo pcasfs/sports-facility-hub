@@ -125,6 +125,7 @@ export function FacilityListPage() {
                   {exercise.exerciseName}
                 </option>
               ))}
+              <option value="none">기타 (종목 미지정)</option>
             </select>
           </label>
           <label>

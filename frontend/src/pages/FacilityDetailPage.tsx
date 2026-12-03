@@ -3,6 +3,7 @@ import { Link, useLocation, useNavigate, useParams } from 'react-router-dom';
 import type { FacilityDetail } from '../api/types';
 import { ErrorText, Loading } from '../components/Status';
 import { useFetch } from '../hooks/useFetch';
+import { FacilityMap } from '../components/FacilityMap';
 import {
   formatClosedDays,
   formatFee,
@@ -75,10 +76,19 @@ export function FacilityDetailPage() {
           ))}
         </div>
         <h1>{detail.facilityName}</h1>
-        <p className="muted">
-          {detail.roadAddress}{' '}
-          <ExternalLink href={mapUrl(detail)}>지도에서 보기</ExternalLink>
-        </p>
+        <p className="muted">{detail.roadAddress}</p>
+      </section>
+
+      <section className="card">
+        <div className="map-header">
+          <h2>위치</h2>
+          <ExternalLink href={mapUrl(detail)}>카카오맵에서 크게 보기</ExternalLink>
+        </div>
+        {detail.latitude !== null && detail.longitude !== null ? (
+          <FacilityMap name={detail.facilityName} latitude={detail.latitude} longitude={detail.longitude} />
+        ) : (
+          <p className="map-empty muted">좌표 정보가 없어 지도를 표시할 수 없습니다. 위 링크에서 주소로 검색해 보세요.</p>
+        )}
       </section>
 
       <section className={detail.reservation.online ? 'card reservation online' : 'card reservation'}>
