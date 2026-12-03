@@ -32,7 +32,7 @@
 |---|---|---|---|---|---|
 | [ ] | `Facility.image_url` (시설사진정보) | 없음 (**팀 결정: 사진 대신 위치정보로 지도 표시**) | 있음 `VARCHAR(500) NULL` | SQL·코드 | 시설 담당과 협의 후 제거. 사용처: `database/facility_draft.sql`, `etl/src/facility_etl.py`(+`data/processed/facility_seed.sql` 재생성), `backend/src/repositories/facility.repository.ts`, `frontend/src/api/types.ts`, `frontend/src/pages/FacilityDetailPage.tsx`(시설 소개 링크로 사용 중), `docs/api/facility.md`, `docs/facility_dev.md` |
 | [ ] | `Facility.closed_day_note` 값 검증 | 있음 (ERDCloud 반영 완료) | `facility_seed.sql`에 3,064곳 값 추가 (2026-12-03) | 데이터 (확인만) | 팀 원본 엑셀로 ETL을 다시 돌렸을 때 현재 `facility_seed.sql`과 같은지 한 번 확인. 이번 값은 다른 버전의 엑셀에서 뽑아 `facility_id`로 맞춰 넣었음(`Closed_day` 1,337행이 완전히 일치하는 것으로 대응 확인) |
-| [ ] | `Facility` ↔ `Fee_detail` | 1:0..1 | 모든 시설에 1행씩 적재 | ERD (선택) | 1:1이 실제 데이터에 더 맞음 |
+| [ ] | `Facility` ↔ `Fee_detail`·`Location`·`Operating_hours` | 1:0..1 (ERDCloud 관계선 끝에 ○ 표시) | 모든 시설에 1행씩 적재 | ERDCloud | 요구사항도 1:1이라 관계선을 1:1(필수)로 바꿔야 함. 레포 그림(`erd.drawio.svg`)은 1:1로 반영함 |
 | [ ] | `Post.updated_at` (수정일) | 없음 | 없음 | ERD·SQL (기능 개발 시) | `docs/community_spec.md` 게시글 7번(선택 기능)에 "ERD 변경 필요"로 표시됨 |
 | [ ] | `database/schema.sql` | — | 비어 있음 (draft 파일 2개에 나뉘어 있음) | SQL | ERD 확정 후 `schema.sql`로 합치기 (README 규칙) |
 
