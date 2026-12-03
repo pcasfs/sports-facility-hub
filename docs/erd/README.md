@@ -3,31 +3,45 @@
 공공 체육시설 검색 사이트의 데이터베이스 설계입니다.
 
 ## 이 문서의 용도
-- **기준은 팀 ERD 이미지**입니다. 아래 그림(`erd.drawio.svg`)은 이미지를 그대로 옮긴 것으로, 이미지가 빠짐없이 반영됐는지 확인하는 용도입니다.
-- 이미지와 실제 스키마(`database/community_draft.sql`, `database/facility_draft.sql`)가 다르거나, 개발하면서 바뀐 점은 **"반영 필요 사항"**에 모아 관리합니다. 반영이 끝나면 체크하고, 이미지와 다이어그램을 함께 고칩니다.
-- 그림에서 빨간 행과 `⚠` 표시는 이미지와 SQL이 다른 곳입니다.
+- **기준은 팀 ERD(ERDCloud)**입니다. 아래 그림(`erd.drawio.svg`)은 ERD를 그대로 옮긴 것으로, ERD가 빠짐없이 반영됐는지 확인하는 용도입니다.
+- ERD와 실제 스키마(`database/community_draft.sql`, `database/facility_draft.sql`)가 다르거나, 개발하면서 바뀐 점은 **"반영 필요 사항"**에 모아 관리합니다. 반영이 끝나면 체크하고, ERD와 그림을 함께 고칩니다.
+- **현재 상태 (2026-12-03)**: ERDCloud 수정판(`Copy of 논리적설계`)이 실제 스키마와 일치합니다. 테이블 16개, FK 20개(Post 복합 FK 포함)를 SQL Export로 대조했습니다.
 
 ![ERD](erd.drawio.svg)
 
 > 그림 수정: `erd.drawio.svg`를 [draw.io](https://app.diagrams.net) 또는 VS Code의 "Draw.io Integration" 확장으로 열어 편집하고 그대로 저장합니다. 같은 파일 안에 편집용 데이터가 들어 있어서 다시 열어 고칠 수 있습니다.
 
-## 반영 필요 사항 (2026-12-03 기준, 이미지 ERD ↔ 실제 스키마)
+## 반영 필요 사항
 
-| | 위치 | 이미지 ERD | 실제 스키마 (SQL) | 고칠 쪽 | 이유 |
+### 2026-12-03 반영 완료 (ERDCloud 수정판)
+| | 위치 | 이전 ERD | 반영 후 (= 실제 스키마) |
+|---|---|---|---|
+| [x] | `Facility_apply.apply_method` | PK인데 NULL | PK, NOT NULL, 코멘트에 허용값 8개 |
+| [x] | `Facility_apply.facility_id` | AUTO_INCREMENT | 제거 (PK·FK) |
+| [x] | `Closed_day.facility_id` | AUTO_INCREMENT, `Operating_hours` 참조 | AUTO_INCREMENT 제거, **`Facility` 참조** (식별 관계) |
+| [x] | `Closed_day.day_of_week` | 메모: 0=일~6=토 (또는 1=월~7=일) | PK, NOT NULL, 1=월 … 7=일, 8=공휴일 (CHECK 1~8) |
+| [x] | 시군구 코드 메모 | 법정동/행정동 중 고민 필요 | 행정표준코드(시도 2자리, 시군구 5자리), 2026-10-01 행정구역 |
+| [x] | `Community.owner_id` | (예전 카피 기준) 없음 | `Member` FK, 비식별 관계 |
+
+### 남은 사항
+| | 위치 | 현재 ERD | 실제 스키마 (SQL) | 고칠 쪽 | 비고 |
 |---|---|---|---|---|---|
-| [ ] | `Facility_apply.apply_method` | PK인데 NULL | NOT NULL | 이미지 | PK 컬럼은 NULL이 될 수 없음 |
-| [ ] | `Closed_day.facility_id` | AUTO_INCREMENT | 없음 | 이미지 | FK이자 복합 PK라 자동 증가하면 안 됨 |
-| [ ] | `Closed_day.day_of_week` 메모 | 0=일~6=토 (또는 1=월~7=일) | 1=월 … 7=일, 8=공휴일 (CHECK 1~8) | 이미지 | 공휴일 휴관이 많아 8을 따로 둠 |
-| [ ] | `Facility` ↔ `Fee_detail` | 1:0..1 | 모든 시설에 1행씩 적재 | 이미지(선택) | 1:1이 실제 데이터에 더 맞음 |
-| [ ] | 시군구 코드 메모 | 법정동/행정동 중 고민 필요 | 행정표준코드(시도 2자리, 시군구 5자리), 2026-10-01 행정구역 | 이미지 | 이미 결정됨 |
-| [ ] | 삭제 규칙 | 표시 없음 | 하위 테이블 `ON DELETE CASCADE`, `Community.owner_id`만 RESTRICT | 이미지 메모 추가(선택) | ERD 도구에 표시가 안 되면 메모로 남김 |
+| [ ] | 팀 원본 ERD | 카피에만 반영됨 | — | 원본 ERD | 원본에 위 항목 반영하거나 수정판을 원본으로 교체 |
+| [ ] | `Facility` ↔ `Fee_detail` | 1:0..1 | 모든 시설에 1행씩 적재 | ERD (선택) | 1:1이 실제 데이터에 더 맞음 |
+| [ ] | 삭제 규칙 | 표시 없음 | 하위 테이블 `ON DELETE CASCADE`, `Community.owner_id`만 RESTRICT | ERD 메모 (선택) | ERD 도구에 표시가 안 되면 메모로 남김 |
 | [ ] | `database/schema.sql` | — | 비어 있음 (draft 파일 2개에 나뉘어 있음) | SQL | ERD 확정 후 `schema.sql`로 합치기 (README 규칙) |
 
-새로 발견한 차이는 이 표에 행을 추가합니다.
+새로 발견한 차이는 "남은 사항" 표에 행을 추가합니다.
 
-## 이미지 ERD 변경 이력
+### ERDCloud에서 고칠 때 참고
+- **PK 지정**: 기존 컬럼을 PK로 바꾸는 기능이 없습니다. 테이블 위 노란 `+`(키 필드)로 새 PK 행을 만들고, 예전 행은 삭제합니다.
+- **관계선 바꾸기**: 자식 테이블의 FK 컬럼을 지우면 관계선도 함께 지워집니다. 그다음 관계선 도구로 부모 → 자식을 다시 연결하고 식별/비식별을 고릅니다.
+- **주의**: 관계선을 만들면 부모 PK의 코멘트(`AUTO_INCREMENT`)까지 복사됩니다. 새로 생긴 FK의 코멘트는 지워야 합니다.
+- **확인**: 하단 Export → "ADD NON IDENTIFYING RELATIONSHIP CONSTRAINT" 체크 → SQL Preview로 전체 FK를 볼 수 있습니다.
 
-### 2026-12-03판 (초기판 대비, 이미지에 반영 완료)
+## ERD 변경 이력
+
+### 2026-12-03판 (초기판 대비)
 | 항목 | 초기판 | 현재 | 이유 |
 |---|---|---|---|
 | `Member.gender`, `birth_date` | NOT NULL | NULL | 회원가입 필수값을 아이디·비밀번호·이름·닉네임으로 줄임 |
@@ -41,7 +55,7 @@
 | `Closed_day` PK | `facility_id` 단독, `day_of_week` NULL | `(facility_id, day_of_week)`, NOT NULL | 휴관 요일이 여러 개 |
 | `Closed_day` 연결 | `Operating_hours` | `Facility` | 시설의 휴관일 |
 
-## 설계 메모 (이미지 메모 + 현재 결정 사항)
+## 설계 메모 (ERD 메모 + 현재 결정 사항)
 
 ### 관계와 정규화
 - **시군구 ↔ 회원 (1:N)**: 시군구 PK를 회원 FK로 넣었습니다. 거주지는 선택 입력이라 NULL을 허용합니다.
