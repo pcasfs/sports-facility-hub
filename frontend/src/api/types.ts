@@ -141,6 +141,7 @@ export interface FacilityDetail {
   homepageUrl: string | null;
   reservationUrl: string | null;
   amenities: string | null;
+  closedDayNote: string | null;
   roadAddress: string;
   latitude: number | null;
   longitude: number | null;

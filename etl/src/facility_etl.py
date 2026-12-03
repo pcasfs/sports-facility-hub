@@ -92,6 +92,7 @@ class Facility:
     homepage_url: str | None
     reservation_url: str | None
     amenities: str | None
+    closed_day_note: str | None
     sports: set[str]
     apply_methods: set[str]
     is_paid: bool
@@ -314,6 +315,7 @@ def transform(rows: list[dict], regions: RegionIndex, report: Report) -> list[Fa
                 homepage_url=homepage,
                 reservation_url=reservation_url(homepage),
                 amenities=clean_amenities(row["amenities"]),
+                closed_day_note=clean_text(row["closed"], 100),
                 sports=row["sports"],
                 apply_methods=methods,
                 is_paid=is_paid,
@@ -410,9 +412,11 @@ def build_sql(facilities: list[Facility], regions: RegionIndex, source: str) -> 
     ]
     parts += insert_rows(
         "Facility",
-        ["facility_id", "facility_name", "phone", "image_url", "area", "capacity", "homepage_url", "reservation_url", "amenities"],
+        ["facility_id", "facility_name", "phone", "image_url", "area", "capacity", "homepage_url", "reservation_url", "amenities",
+         "closed_day_note"],
         [
-            (f.facility_id, f.name, f.phone, f.image_url, f.area, f.capacity, f.homepage_url, f.reservation_url, f.amenities)
+            (f.facility_id, f.name, f.phone, f.image_url, f.area, f.capacity, f.homepage_url, f.reservation_url, f.amenities,
+             f.closed_day_note)
             for f in facilities
         ],
     )
@@ -466,7 +470,7 @@ def write_csv(facilities: list[Facility], regions: RegionIndex, path: Path) -> N
         w.writerow(
             ["facility_id", "원본행", "시설명", "시도", "시군구", "sigungu_code", "주소", "위도", "경도", "종목", "원본유형",
              "전화", "유료", "최저요금", "최고요금", "기준(분)", "초과단위(분)", "초과요금", "신청방법",
-             "평일", "주말", "휴관", "면적", "수용인원", "부대시설", "홈페이지", "예약URL", "사진URL", "기준일자"]
+             "평일", "주말", "휴관", "휴관원문", "면적", "수용인원", "부대시설", "홈페이지", "예약URL", "사진URL", "기준일자"]
         )
         for f in facilities:
             name, sido_code = regions.sigungu[f.sigungu_code]
@@ -476,7 +480,7 @@ def write_csv(facilities: list[Facility], regions: RegionIndex, path: Path) -> N
                  f.latitude, f.longitude, "+".join(sorted(f.sports)), f.types, f.phone, "Y" if f.is_paid else "N",
                  f.min_fee, f.max_fee, f.base_usage_min, f.overtime_unit_min, f.overtime_fee,
                  "+".join(sorted(f.apply_methods)), f"{h[0] or ''}~{h[1] or ''}", f"{h[2] or ''}~{h[3] or ''}",
-                 "+".join(day_names[d] for d in sorted(f.closed_days)), f.area, f.capacity, f.amenities, f.homepage_url,
+                 "+".join(day_names[d] for d in sorted(f.closed_days)), f.closed_day_note, f.area, f.capacity, f.amenities, f.homepage_url,
                  f.reservation_url, f.image_url, f.base_date]
             )
 
@@ -493,6 +497,7 @@ def write_report(report: Report, facilities: list[Facility], regions: RegionInde
     lines.append(f"- Location: {len(facilities):,}")
     lines.append(f"- Operating_hours: {sum(1 for f in facilities if any(f.hours)):,}")
     lines.append(f"- Closed_day: {sum(len(f.closed_days) for f in facilities):,}")
+    lines.append(f"- 휴관일 원문(closed_day_note)이 있는 시설: {sum(1 for f in facilities if f.closed_day_note):,}")
     sport_count = collections.Counter(s for f in facilities for s in f.sports)
     lines += ["", "## 종목별 시설 수", ""] + [f"- {s}: {n:,}" for s, n in sport_count.most_common()]
     sido_count = collections.Counter(regions.sido[regions.sigungu[f.sigungu_code][1]] for f in facilities)

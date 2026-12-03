@@ -6,6 +6,7 @@
 - **기준은 팀 ERD(ERDCloud)**입니다. 아래 그림(`erd.drawio.svg`)은 ERD를 그대로 옮긴 것으로, ERD가 빠짐없이 반영됐는지 확인하는 용도입니다.
 - ERD와 실제 스키마(`database/community_draft.sql`, `database/facility_draft.sql`)가 다르거나, 개발하면서 바뀐 점은 **"반영 필요 사항"**에 모아 관리합니다. 반영이 끝나면 체크하고, ERD와 그림을 함께 고칩니다.
 - **현재 상태 (2026-12-03)**: 팀 원본 ERD(`논리적설계`)에 개발 반영사항을 업데이트했습니다. 테이블 16개, FK 21개(Post 복합 FK 2줄 포함)를 SQL Export로 대조했고, **`Facility.image_url` 하나만 다릅니다**(팀 결정으로 ERD에서 제외, 아래 "남은 사항" 참고). 기준 커밋: `a417d4a`.
+- **추가 결정 (2026-12-03 저녁)**: `Facility.closed_day_note`(휴관일 원문)를 추가했습니다. SQL·코드·그림에는 반영했고, 팀 원본 ERD(ERDCloud)에는 아래 "남은 사항"대로 반영해야 합니다.
 
 ![ERD](erd.drawio.svg)
 
@@ -30,6 +31,7 @@
 | | 위치 | 현재 ERD | 실제 스키마 (SQL) | 고칠 쪽 | 비고 |
 |---|---|---|---|---|---|
 | [ ] | `Facility.image_url` (시설사진정보) | 없음 (**팀 결정: 사진 대신 위치정보로 지도 표시**) | 있음 `VARCHAR(500) NULL` | SQL·코드 | 시설 담당과 협의 후 제거. 사용처: `database/facility_draft.sql`, `etl/src/facility_etl.py`(+`data/processed/facility_seed.sql` 재생성), `backend/src/repositories/facility.repository.ts`, `frontend/src/api/types.ts`, `frontend/src/pages/FacilityDetailPage.tsx`(시설 소개 링크로 사용 중), `docs/api/facility.md`, `docs/facility_dev.md` |
+| [ ] | `Facility.closed_day_note` (휴관일 원문) | 없음 | `VARCHAR(100) NULL` (2026-12-03 추가, 마이그레이션 `20261203_facility_closed_day_note.sql`) | ERD | ERDCloud `Facility`에 일반 필드(파란 `+`)로 추가: 논리명 `휴관일 원문`, 타입 `VARCHAR(100)`, NULL 허용, 코멘트 `표시용, 검색은 Closed_day`. 값은 ETL을 다시 돌려 `facility_seed.sql`을 새로 만들어야 채워짐 |
 | [ ] | `Facility` ↔ `Fee_detail` | 1:0..1 | 모든 시설에 1행씩 적재 | ERD (선택) | 1:1이 실제 데이터에 더 맞음 |
 | [ ] | `Post.updated_at` (수정일) | 없음 | 없음 | ERD·SQL (기능 개발 시) | `docs/community_spec.md` 게시글 7번(선택 기능)에 "ERD 변경 필요"로 표시됨 |
 | [ ] | `database/schema.sql` | — | 비어 있음 (draft 파일 2개에 나뉘어 있음) | SQL | ERD 확정 후 `schema.sql`로 합치기 (README 규칙) |
@@ -54,6 +56,7 @@
 | `Community_Member.role` | 없음 | `ENUM('MEMBER','ADMIN')`, 기본값 `'MEMBER'` | 커뮤니티 관리자 |
 | `Facility.phone` | NOT NULL | NULL | 운동시설의 약 8%(243곳)가 전화번호 없음 |
 | `Facility.amenities` | 없음 | `VARCHAR(300) NULL` | 기능 명세의 부대시설 정보 |
+| `Facility.closed_day_note` | 없음 | `VARCHAR(100) NULL` | 팀 결정(2026-12-03): `Closed_day`에 담지 못하는 명절·격주 휴관 때문에 설·추석에만 쉬는 82곳이 연중무휴처럼 보여서, 원문을 표시용으로 보존. 시설의 단일값 속성이라 변환 규칙 1에 따라 `Facility` 컬럼. 검색은 계속 `Closed_day`로 함 |
 | `Facility.image_url` | `VARCHAR(500) NULL` | **제외** | 팀 결정(2026-12-03): 사진 대신 `Location`의 위도·경도로 지도 표시. 원본 값도 대부분 이미지가 아닌 소개 웹페이지 주소였음 |
 | `Facility_apply` PK | `facility_id` 단독 | `(facility_id, apply_method)` | 시설 하나에 신청방법이 여러 개 |
 | `Closed_day` PK | `facility_id` 단독, `day_of_week` NULL | `(facility_id, day_of_week)`, NOT NULL | 휴관 요일이 여러 개 |
@@ -72,7 +75,7 @@
 - **커뮤니티 회원 ↔ 게시글 (1:N)**: `Post (member_id, community_id)`가 `Community_Member`를 복합 FK로 참조합니다. 그래서 커뮤니티에 가입한 회원만 글을 쓸 수 있고, 이 규칙을 DB가 보장합니다.
 - **게시글·회원 ↔ 댓글 (1:N)**: 댓글 테이블에 게시글과 회원 PK를 FK로 넣었습니다. 로그인한 회원은 커뮤니티 가입 여부와 관계없이 댓글을 쓸 수 있습니다.
 - **신청방법 (`Facility_apply`)**: 원본에는 "방문+전화"처럼 여러 값이 한 칸에 들어 있어서 1NF 위반입니다. 별도 테이블로 빼고 PK를 `(facility_id, apply_method)`로 했습니다. 값은 `인터넷`, `방문`, `전화`, `팩스`, `이메일`, `우편`, `공문`, `자유이용` 8가지입니다.
-- **휴관일 (`Closed_day`)**: "월+화"처럼 여러 값이 들어가면 1NF 위반이라 별도 테이블로 뺐습니다. PK는 `(facility_id, day_of_week)`이고, `day_of_week`는 1=월 … 7=일, 8=공휴일입니다(CHECK 1~8). 행이 없으면 연중무휴이거나, 매주 반복되지 않는 휴관(명절·격주 등)만 있는 시설입니다.
+- **휴관일 (`Closed_day`)**: "월+화"처럼 여러 값이 들어가면 1NF 위반이라 별도 테이블로 뺐습니다. PK는 `(facility_id, day_of_week)`이고, `day_of_week`는 1=월 … 7=일, 8=공휴일입니다(CHECK 1~8). 행이 없으면 연중무휴이거나, 매주 반복되지 않는 휴관(명절·격주 등)만 있는 시설입니다. 원문은 `Facility.closed_day_note`에 표시용으로 따로 보존합니다(정규화된 `Closed_day`는 검색용, 원문은 사람이 읽는 용도).
 - **시도 분리 (3NF)**: 시군구 코드 → 시도 → 시도 이름의 이행종속을 없애려고 `sido` 테이블을 따로 뺐습니다. 예) 충청남도 천안시 동남구 병천면 충절로 1600 → 시군구 코드 44131(천안시 동남구), 도로명주소 "병천면 충절로 1600".
 - **시군구 코드**: 행정표준코드(시도 2자리, 시군구 5자리)를 씁니다. 2026-10-01 기준 행정구역 전체(시도 16, 시군구 256)를 적재했습니다.
 - **삭제 규칙**: 시설 하위 테이블 6개는 `ON DELETE CASCADE`입니다. 커뮤니티를 지우면 가입 정보 → 게시글 → 댓글이 함께 지워집니다. `Community.owner_id`만 RESTRICT라서, 방장인 커뮤니티가 있는 회원은 삭제되지 않습니다.

@@ -80,6 +80,7 @@ GET /facilities?sidoCode=41&exerciseId=7&paid=paid&openDay=1&hoursType=weekend&f
   "homepageUrl": null,
   "reservationUrl": null,
   "amenities": "이동식 농구대 2대, 배드민턴 네트 5개",
+  "closedDayNote": "법정 공휴일",
   "roadAddress": "서울특별시 강남구 개포로28길 47",
   "latitude": 37.4771159, "longitude": 127.051886,
   "sigunguCode": 11680, "sigunguName": "강남구",
@@ -108,7 +109,8 @@ GET /facilities?sidoCode=41&exerciseId=7&paid=paid&openDay=1&hoursType=weekend&f
 | 필드 | 설명 |
 | --- | --- |
 | 시각 (`...Time`) | `"HH:MM:SS"`. 자정까지 운영하면 종료가 `"24:00:00"`. 정보가 없으면 `null` |
-| `closedDays` | 매주 쉬는 요일. 1=월 … 7=일, 8=공휴일. 빈 배열이면 정기 휴관일 없음 (명절·격주 휴관은 데이터에 없음) |
+| `closedDays` | 매주 쉬는 요일. 1=월 … 7=일, 8=공휴일. 빈 배열이면 정기 휴관일 없음 (명절·격주 휴관은 정제 시 저장하지 않음, `closedDayNote` 참고) |
+| `closedDayNote` | 원본 휴관일 표기 그대로(최대 100자). 명절·격주 휴관도 들어 있음. 표시용이며 검색에는 쓰지 않음. 원문이 없거나 ETL을 다시 돌리기 전 DB면 `null` |
 | `isPaid`, `minFee`, `maxFee` | 무료: `false, 0, null` / 유료·요금 공개: `true, 최저, 최고` / 유료·요금 미공개: `true, null, null` |
 | `baseUsageMin`, `overtimeUnitMin` | 분 단위 |
 | `applyMethods` | `인터넷`, `방문`, `전화`, `팩스`, `이메일`, `우편`, `공문`, `자유이용` 중 0개 이상 |

@@ -30,6 +30,8 @@ export interface FacilityDetailRow {
   homepageUrl: string | null;
   reservationUrl: string | null;
   amenities: string | null;
+  // 휴관일 원문 (명절·격주 등 Closed_day에 담지 못한 내용 포함, 표시용)
+  closedDayNote: string | null;
   roadAddress: string;
   latitude: string | null;
   longitude: string | null;
@@ -172,6 +174,7 @@ export async function findFacility(facilityId: number): Promise<FacilityDetailRo
   const [rows] = await pool.query<RowDataPacket[]>(
     `SELECT f.facility_id AS facilityId, f.facility_name AS facilityName, f.phone, f.image_url AS imageUrl,
             f.area, f.capacity, f.homepage_url AS homepageUrl, f.reservation_url AS reservationUrl, f.amenities,
+            f.closed_day_note AS closedDayNote,
             l.road_address AS roadAddress, l.latitude, l.longitude,
             sg.sigungu_code AS sigunguCode, sg.sigungu_name AS sigunguName, s.sido_code AS sidoCode, s.sido_name AS sidoName,
             fd.is_paid AS isPaid, fd.base_usage_min AS baseUsageMin, fd.min_fee AS minFee, fd.max_fee AS maxFee,

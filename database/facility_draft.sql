@@ -11,6 +11,8 @@
 --    day_of_week: 1=월 2=화 3=수 4=목 5=금 6=토 7=일 8=공휴일
 -- 4. 시설 하위 테이블 FK는 ON DELETE CASCADE. 시설이 지워지면 상세정보도 의미가 없기 때문.
 -- 5. Facility.amenities(부대시설정보) 추가. 기능 명세의 시설 정보 조회에 부대시설이 있으나 ERD에 컬럼이 없음.
+-- 6. Facility.closed_day_note(휴관일 원문) 추가 (2026-12-03). Closed_day에 담을 수 없는 명절·격주 휴관을 화면에 보여주기 위함.
+--    검색은 Closed_day로만 하고, 이 컬럼은 표시용이다. 시설의 단일값 속성이므로 Facility 컬럼으로 둔다.
 
 DROP TABLE IF EXISTS Closed_day;
 DROP TABLE IF EXISTS Operating_hours;
@@ -31,6 +33,7 @@ CREATE TABLE Facility (
     homepage_url    VARCHAR(500)  NULL     COMMENT '홈페이지주소',
     reservation_url VARCHAR(500)  NULL     COMMENT '예약 URL',
     amenities       VARCHAR(300)  NULL     COMMENT '부대시설정보 (쉼표로 구분)',
+    closed_day_note VARCHAR(100)  NULL     COMMENT '휴관일 원문 (표시용, 검색은 Closed_day)',
     PRIMARY KEY (facility_id),
     KEY idx_facility_name (facility_name)
 ) COMMENT = '시설';
