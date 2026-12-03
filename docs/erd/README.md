@@ -23,13 +23,13 @@
 | [x] | 시군구 코드 메모 | 법정동/행정동 중 고민 필요 | 행정표준코드(시도 2자리, 시군구 5자리), 2026-10-01 행정구역 |
 | [x] | `Community.owner_id` | (예전 카피 기준) 없음 | `Member` FK, 비식별 관계 |
 | [x] | `Community.sigungu_code` | 없음 (2026-12-01 SQL에 추가됨) | `INT NULL`, 활동 지역, `sigungu` FK, 비식별 관계 |
+| [x] | 삭제 규칙 (CASCADE) | 표시 없음 | ERD 메모로 추가: 커뮤니티·게시글·회원·시설 하위 테이블 CASCADE, `Community.owner_id`만 RESTRICT |
 
 ### 남은 사항
 | | 위치 | 현재 ERD | 실제 스키마 (SQL) | 고칠 쪽 | 비고 |
 |---|---|---|---|---|---|
 | [ ] | 팀 원본 ERD | 카피에만 반영됨 | — | 원본 ERD | 원본에 위 항목 반영하거나 수정판을 원본으로 교체 |
 | [ ] | `Facility` ↔ `Fee_detail` | 1:0..1 | 모든 시설에 1행씩 적재 | ERD (선택) | 1:1이 실제 데이터에 더 맞음 |
-| [ ] | 삭제 규칙 | 표시 없음 | 하위 테이블 `ON DELETE CASCADE`, `Community.owner_id`만 RESTRICT | ERD 메모 (선택) | ERD 도구에 표시가 안 되면 메모로 남김 |
 | [ ] | `Post.updated_at` (수정일) | 없음 | 없음 | ERD·SQL (기능 개발 시) | `docs/community_spec.md` 게시글 7번(선택 기능)에 "ERD 변경 필요"로 표시됨 |
 | [ ] | `database/schema.sql` | — | 비어 있음 (draft 파일 2개에 나뉘어 있음) | SQL | ERD 확정 후 `schema.sql`로 합치기 (README 규칙) |
 

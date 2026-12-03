@@ -191,7 +191,7 @@ API 목록은 [`docs/api/community.md`](api/community.md)에 있습니다.
 - [x] 커뮤니티 삭제·탈퇴·게시글 삭제 시 글·댓글 처리: CASCADE (2026-11-29)
 - [x] 커뮤니티 관리자(승격·강등, 글·댓글 삭제 권한) (2026-11-29, API 시나리오 34건 통과)
 - [ ] 회원 탈퇴 기능과 방장 위임 방법
-- [ ] ERD에 `Community_Member.role`, CASCADE, 성별·생년월일 NULL 반영
+- [x] ERD에 `Community_Member.role`, CASCADE, 성별·생년월일 NULL 반영 (2026-12-03, `docs/erd/README.md`. CASCADE는 ERD 메모로 표시)
 - [x] 댓글 작성 권한 결정: 로그인한 회원이면 누구나
 - [x] 커뮤니티 API 명세 작성 (`docs/api/community.md`)
 - [ ] Docker로 DB를 띄워 회원가입부터 댓글까지 화면에서 직접 확인
