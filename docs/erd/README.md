@@ -5,7 +5,7 @@
 ## 이 문서의 용도
 - **기준은 팀 ERD(ERDCloud)**입니다. 아래 그림(`erd.drawio.svg`)은 ERD를 그대로 옮긴 것으로, ERD가 빠짐없이 반영됐는지 확인하는 용도입니다.
 - ERD와 실제 스키마(`database/community_draft.sql`, `database/facility_draft.sql`)가 다르거나, 개발하면서 바뀐 점은 **"반영 필요 사항"**에 모아 관리합니다. 반영이 끝나면 체크하고, ERD와 그림을 함께 고칩니다.
-- **현재 상태 (2026-12-03)**: ERDCloud 수정판(`Copy of 논리적설계`)이 실제 스키마와 일치합니다. 테이블 16개, FK 21개(Post 복합 FK 2줄 포함)를 SQL Export로 대조했습니다. 기준 커밋: `a417d4a`(커뮤니티 활동 지역 추가).
+- **현재 상태 (2026-12-03)**: 팀 원본 ERD(`논리적설계`)에 개발 반영사항을 업데이트했습니다. 테이블 16개, FK 21개(Post 복합 FK 2줄 포함)를 SQL Export로 대조했고, **`Facility.image_url` 하나만 다릅니다**(팀 결정으로 ERD에서 제외, 아래 "남은 사항" 참고). 기준 커밋: `a417d4a`.
 
 ![ERD](erd.drawio.svg)
 
@@ -24,11 +24,12 @@
 | [x] | `Community.owner_id` | (예전 카피 기준) 없음 | `Member` FK, 비식별 관계 |
 | [x] | `Community.sigungu_code` | 없음 (2026-12-01 SQL에 추가됨) | `INT NULL`, 활동 지역, `sigungu` FK, 비식별 관계 |
 | [x] | 삭제 규칙 (CASCADE) | 표시 없음 | ERD 메모로 추가: 커뮤니티·게시글·회원·시설 하위 테이블 CASCADE, `Community.owner_id`만 RESTRICT |
+| [x] | 팀 원본 ERD 반영 | 카피에만 반영됨 | 원본(`논리적설계`)에 반영: `apply_method` NOT NULL, `Closed_day` 코멘트, `Community.sigungu_code`, 메모 3개 |
 
 ### 남은 사항
 | | 위치 | 현재 ERD | 실제 스키마 (SQL) | 고칠 쪽 | 비고 |
 |---|---|---|---|---|---|
-| [ ] | 팀 원본 ERD | 카피에만 반영됨 | — | 원본 ERD | 원본에 위 항목 반영하거나 수정판을 원본으로 교체 |
+| [ ] | `Facility.image_url` (시설사진정보) | 없음 (**팀 결정: 사진 대신 위치정보로 지도 표시**) | 있음 `VARCHAR(500) NULL` | SQL·코드 | 시설 담당과 협의 후 제거. 사용처: `database/facility_draft.sql`, `etl/src/facility_etl.py`(+`data/processed/facility_seed.sql` 재생성), `backend/src/repositories/facility.repository.ts`, `frontend/src/api/types.ts`, `frontend/src/pages/FacilityDetailPage.tsx`(시설 소개 링크로 사용 중), `docs/api/facility.md`, `docs/facility_dev.md` |
 | [ ] | `Facility` ↔ `Fee_detail` | 1:0..1 | 모든 시설에 1행씩 적재 | ERD (선택) | 1:1이 실제 데이터에 더 맞음 |
 | [ ] | `Post.updated_at` (수정일) | 없음 | 없음 | ERD·SQL (기능 개발 시) | `docs/community_spec.md` 게시글 7번(선택 기능)에 "ERD 변경 필요"로 표시됨 |
 | [ ] | `database/schema.sql` | — | 비어 있음 (draft 파일 2개에 나뉘어 있음) | SQL | ERD 확정 후 `schema.sql`로 합치기 (README 규칙) |
@@ -53,6 +54,7 @@
 | `Community_Member.role` | 없음 | `ENUM('MEMBER','ADMIN')`, 기본값 `'MEMBER'` | 커뮤니티 관리자 |
 | `Facility.phone` | NOT NULL | NULL | 운동시설의 약 8%(243곳)가 전화번호 없음 |
 | `Facility.amenities` | 없음 | `VARCHAR(300) NULL` | 기능 명세의 부대시설 정보 |
+| `Facility.image_url` | `VARCHAR(500) NULL` | **제외** | 팀 결정(2026-12-03): 사진 대신 `Location`의 위도·경도로 지도 표시. 원본 값도 대부분 이미지가 아닌 소개 웹페이지 주소였음 |
 | `Facility_apply` PK | `facility_id` 단독 | `(facility_id, apply_method)` | 시설 하나에 신청방법이 여러 개 |
 | `Closed_day` PK | `facility_id` 단독, `day_of_week` NULL | `(facility_id, day_of_week)`, NOT NULL | 휴관 요일이 여러 개 |
 | `Closed_day` 연결 | `Operating_hours` | `Facility` | 시설의 휴관일 |
