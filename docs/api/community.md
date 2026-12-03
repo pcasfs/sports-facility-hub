@@ -96,7 +96,7 @@
 | DELETE | `/communities/:communityId` | 로그인(방장) | 삭제 → 204. 게시글·댓글·가입 정보도 함께 삭제(CASCADE) |
 | GET | `/communities/:communityId/members` | 공개 | 회원 목록 `[{ memberId, nickname, role, isOwner }]`. `role`은 `MEMBER` 또는 `ADMIN` |
 | POST | `/communities/:communityId/members` | 로그인 | 가입 → 204. 이미 가입했으면 409 |
-| DELETE | `/communities/:communityId/members/me` | 로그인 | 탈퇴 → 204. 방장이면 400. 이 커뮤니티에 쓴 글과 그 댓글도 함께 삭제(CASCADE) |
+| DELETE | `/communities/:communityId/members/me` | 로그인 | 탈퇴 → 204. 이 커뮤니티에 쓴 글과 그 댓글도 함께 삭제(CASCADE). 방장이 탈퇴하면 커뮤니티가 삭제됨(가입 정보·게시글·댓글 모두, 방장 위임 없음) |
 | PATCH | `/communities/:communityId/members/:memberId` | 로그인(방장) | 역할 변경 `{ "role": "ADMIN" \| "MEMBER" }` → 204. 방장 본인이면 400, 미가입 회원이면 404 |
 
 생성·수정 본문:

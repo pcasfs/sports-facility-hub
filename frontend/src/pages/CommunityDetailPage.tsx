@@ -41,6 +41,15 @@ export function CommunityDetailPage() {
 
   const leave = () =>
     runAction(async () => {
+      // 방장이 탈퇴하면 커뮤니티가 삭제된다(방장 위임 없음).
+      if (community.data?.isOwner) {
+        const question =
+          '방장이 탈퇴하면 이 커뮤니티가 삭제됩니다.\n모든 회원의 게시글과 댓글, 가입 정보가 함께 삭제되며 되돌릴 수 없습니다. 탈퇴할까요?';
+        if (!window.confirm(question)) return;
+        await api(`/communities/${communityId}/members/me`, { method: 'DELETE' });
+        navigate('/communities');
+        return;
+      }
       const myPostCount = community.data?.myPostCount ?? 0;
       const warning =
         myPostCount > 0 ? `\n이 커뮤니티에 쓴 게시글 ${myPostCount}개와 그 댓글도 함께 삭제되며 되돌릴 수 없습니다.` : '';
@@ -95,7 +104,7 @@ export function CommunityDetailPage() {
               가입하기
             </button>
           )}
-          {token && detail.isMember && !detail.isOwner && (
+          {token && detail.isMember && (
             <button type="button" onClick={leave}>
               탈퇴하기
             </button>

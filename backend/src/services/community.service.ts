@@ -135,11 +135,14 @@ export async function joinCommunity(communityId: number, memberId: number): Prom
 }
 
 // 탈퇴하면 이 커뮤니티에 쓴 게시글과 그 댓글도 CASCADE로 함께 삭제된다.
+// 방장이 탈퇴하면 커뮤니티를 삭제한다(방장 위임 없음, 2026-12-03 결정).
+// 가입 정보·게시글·댓글은 커뮤니티 삭제와 똑같이 CASCADE로 함께 삭제된다.
 export async function leaveCommunity(communityId: number, memberId: number): Promise<void> {
   const ownerId = await findOwnerId(communityId);
   if (ownerId === undefined) throw notFound('커뮤니티를 찾을 수 없습니다.');
   if (ownerId === memberId) {
-    throw badRequest('방장은 커뮤니티를 삭제하기 전에는 탈퇴할 수 없습니다.');
+    await deleteCommunity(communityId);
+    return;
   }
   if ((await deleteMembership(memberId, communityId)) === 0) {
     throw notFound('가입하지 않은 커뮤니티입니다.');
