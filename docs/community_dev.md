@@ -121,7 +121,7 @@ PK는 `(member_id, community_id)` 복합키라서 같은 회원이 같은 커뮤
 
 - **게시글은 커뮤니티 회원을 참조합니다.** `Post (member_id, community_id)`가 `Community_Member`를 복합 FK로 참조하므로, 해당 커뮤니티에 가입한 회원만 글을 쓸 수 있습니다. 이 규칙을 DB가 보장하므로 API에서 따로 검사하지 않아도 FK 오류가 납니다.
 - **댓글은 회원을 직접 참조합니다.** ERD대로 `Comment.member_id`는 `Member`를 참조하며, 로그인한 회원이면 커뮤니티 가입 여부와 관계없이 댓글을 쓸 수 있도록 정했습니다.
-- **삭제 동작은 CASCADE입니다.** 커뮤니티를 지우면 가입 정보 → 게시글 → 댓글이, 커뮤니티에서 탈퇴하면 그 회원이 쓴 게시글 → 댓글이, 게시글을 지우면 댓글이 함께 지워집니다. `Community.owner_id`만 RESTRICT라서 방장인 커뮤니티가 있는 회원은 삭제되지 않습니다.
+- **삭제 동작은 CASCADE입니다.** 커뮤니티를 지우면 가입 정보 → 게시글 → 댓글이, 커뮤니티에서 탈퇴하면 그 회원이 쓴 게시글 → 댓글이, 게시글을 지우면 댓글이 함께 지워집니다. 회원을 지우면 그 회원이 방장인 커뮤니티도 함께 지워집니다(`Community.owner_id` CASCADE, 2026-12-03). 방장이 커뮤니티에서 탈퇴하면 백엔드가 커뮤니티를 삭제합니다. 방장이 아닌 회원이 나가도 커뮤니티는 유지됩니다.
 - **관리 권한은 방장 + 관리자입니다.** 방장(`Community.owner_id`)과 관리자(`Community_Member.role = 'ADMIN'`)는 커뮤니티 안의 모든 게시글·댓글을 삭제할 수 있습니다. 승격·강등은 방장만, 글·댓글 수정은 작성자만 할 수 있습니다.
 - **시각은 한국 시간(KST)으로 저장합니다.** 백엔드가 DB에 연결할 때마다 `SET time_zone = '+09:00'`을 실행하므로, DB가 Docker(UTC)든 로컬 MySQL이든 `DEFAULT CURRENT_TIMESTAMP`가 한국 시간으로 들어갑니다.
 - **임시 테이블(`CREATE TEMPORARY TABLE`)은 쓰지 않습니다.** MySQL 임시 테이블은 FK를 지원하지 않고 접속이 끊기면 사라지므로 일반 테이블로 만듭니다.
@@ -190,7 +190,7 @@ API 목록은 [`docs/api/community.md`](api/community.md)에 있습니다.
 - [x] 테스트용 기초 데이터(`sido`, `sigungu`, `Exercise_list`) 작성 (`database/community_seed.sql`)
 - [x] 커뮤니티 삭제·탈퇴·게시글 삭제 시 글·댓글 처리: CASCADE (2026-11-29)
 - [x] 커뮤니티 관리자(승격·강등, 글·댓글 삭제 권한) (2026-11-29, API 시나리오 34건 통과)
-- [ ] 회원 탈퇴 기능 (방장 위임은 하지 않기로 함, 2026-12-03. 방장인 커뮤니티를 어떻게 처리할지 커뮤니티 탈퇴와 같은 원칙으로 정하기)
+- [ ] 회원 탈퇴 기능 (방장 위임 없음. 방장인 커뮤니티는 DB CASCADE로 함께 삭제되니, 탈퇴 전에 삭제될 커뮤니티를 안내할 것)
 - [x] ERD에 `Community_Member.role`, CASCADE, 성별·생년월일 NULL 반영 (2026-12-03, `docs/erd/README.md`. CASCADE는 ERD 메모로 표시)
 - [x] 댓글 작성 권한 결정: 로그인한 회원이면 누구나
 - [x] 커뮤니티 API 명세 작성 (`docs/api/community.md`)

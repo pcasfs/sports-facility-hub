@@ -4,7 +4,10 @@
 --   커뮤니티 삭제 -> 가입 정보(Community_Member) -> 게시글 -> 댓글이 함께 삭제
 --   커뮤니티 탈퇴(Community_Member 삭제) -> 그 회원이 그 커뮤니티에 쓴 게시글과 그 글의 댓글이 함께 삭제
 --   게시글 삭제 -> 댓글이 함께 삭제
---   (회원 삭제 시 관심 종목·가입 정보, 그 회원의 게시글과 그 글의 댓글, 그 회원이 쓴 댓글도 삭제. 단, 방장인 커뮤니티가 있으면 Community.owner_id 때문에 막힌다.)
+--   방장이 커뮤니티를 탈퇴하면 -> 백엔드가 커뮤니티를 삭제 (방장 위임 없음)
+--   회원 삭제 -> 관심 종목·가입 정보, 그 회원의 게시글과 그 글의 댓글, 그 회원이 쓴 댓글,
+--              그 회원이 방장인 커뮤니티(와 그 안의 가입 정보·게시글·댓글)가 함께 삭제
+--   방장이 아닌 회원이 삭제·탈퇴해도 커뮤니티는 유지
 -- ERD 확정 전 개발/테스트용. 커뮤니티와 그 FK 의존 테이블만 포함합니다.
 -- 실행 순서: 지역(sido, sigungu) -> Exercise_list -> Member -> Member_favor
 --           -> Community -> Community_Member -> Post -> Comment
@@ -96,7 +99,7 @@ CREATE TABLE Community (
     UNIQUE KEY uk_community_name (community_name),
     KEY idx_community_sigungu (sigungu_code),
     CONSTRAINT fk_community_exercise FOREIGN KEY (exercise_id) REFERENCES Exercise_list (exercise_id),
-    CONSTRAINT fk_community_owner    FOREIGN KEY (owner_id)    REFERENCES Member (member_id),
+    CONSTRAINT fk_community_owner    FOREIGN KEY (owner_id)    REFERENCES Member (member_id) ON DELETE CASCADE,
     CONSTRAINT fk_community_sigungu  FOREIGN KEY (sigungu_code) REFERENCES sigungu (sigungu_code)
 ) COMMENT = '커뮤니티';
 

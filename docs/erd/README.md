@@ -6,7 +6,7 @@
 - **기준은 팀 ERD(ERDCloud)**입니다. 아래 그림(`erd.drawio.svg`)은 ERD를 그대로 옮긴 것으로, ERD가 빠짐없이 반영됐는지 확인하는 용도입니다.
 - ERD와 실제 스키마(`database/community_draft.sql`, `database/facility_draft.sql`)가 다르거나, 개발하면서 바뀐 점은 **"반영 필요 사항"**에 모아 관리합니다. 반영이 끝나면 체크하고, ERD와 그림을 함께 고칩니다.
 - **현재 상태 (2026-12-03)**: 팀 원본 ERD(`논리적설계`)에 개발 반영사항을 업데이트했습니다. 테이블 16개, FK 21개(Post 복합 FK 2줄 포함)를 SQL Export로 대조했고, **`Facility.image_url` 하나만 다릅니다**(팀 결정으로 ERD에서 제외, 아래 "남은 사항" 참고). 기준 커밋: `a417d4a`.
-- **추가 결정 (2026-12-03 저녁)**: `Facility.closed_day_note`(휴관일 원문)를 추가했습니다. SQL·코드·그림과 팀 원본 ERD(ERDCloud `논리적설계`) 모두 반영했습니다.
+- **추가 결정 (2026-12-03 저녁)**: `Facility.closed_day_note`(휴관일 원문)를 추가했습니다. SQL·코드·그림과 팀 원본 ERD(ERDCloud `논리적설계`) 모두 반영했습니다. 같은 날 `Community.owner_id` 삭제 규칙을 RESTRICT → CASCADE로 바꿨습니다(방장 위임 없음, 회원이 삭제되면 그 회원이 방장인 커뮤니티도 삭제).
 
 ![ERD](erd.drawio.svg)
 
@@ -24,7 +24,7 @@
 | [x] | 시군구 코드 메모 | 법정동/행정동 중 고민 필요 | 행정표준코드(시도 2자리, 시군구 5자리), 2026-10-01 행정구역 |
 | [x] | `Community.owner_id` | (예전 카피 기준) 없음 | `Member` FK, 비식별 관계 |
 | [x] | `Community.sigungu_code` | 없음 (2026-12-01 SQL에 추가됨) | `INT NULL`, 활동 지역, `sigungu` FK, 비식별 관계 |
-| [x] | 삭제 규칙 (CASCADE) | 표시 없음 | ERD 메모로 추가: 커뮤니티·게시글·회원·시설 하위 테이블 CASCADE, `Community.owner_id`만 RESTRICT |
+| [x] | 삭제 규칙 (CASCADE) | 표시 없음 | ERD 메모로 추가: 커뮤니티·게시글·회원·시설 하위 테이블 CASCADE, `Community.owner_id`만 RESTRICT (→ 2026-12-03 저녁 CASCADE로 변경, 아래 변경 이력) |
 | [x] | 팀 원본 ERD 반영 | 카피에만 반영됨 | 원본(`논리적설계`)에 반영: `apply_method` NOT NULL, `Closed_day` 코멘트, `Community.sigungu_code`, 메모 3개 |
 
 ### 남은 사항
@@ -61,6 +61,7 @@
 | `Facility_apply` PK | `facility_id` 단독 | `(facility_id, apply_method)` | 시설 하나에 신청방법이 여러 개 |
 | `Closed_day` PK | `facility_id` 단독, `day_of_week` NULL | `(facility_id, day_of_week)`, NOT NULL | 휴관 요일이 여러 개 |
 | `Closed_day` 연결 | `Operating_hours` | `Facility` | 시설의 휴관일 |
+| `Community.owner_id` 삭제 규칙 | RESTRICT (방장인 커뮤니티가 있으면 회원 삭제 불가) | **CASCADE** | 팀 결정(2026-12-03 저녁): 방장 위임을 두지 않고, 방장이 나가면 커뮤니티를 삭제. 회원이 삭제되면 그 회원이 방장인 커뮤니티도 삭제. 관계(회원 1:N 커뮤니티, 변환 규칙 3-1)와 컬럼은 그대로이고 삭제 규칙만 바뀜. `database/migrations/20261203_community_owner_cascade.sql` |
 | `Community.sigungu_code` | 없음 | `INT NULL`, `sigungu` FK | 커뮤니티 활동 지역 (2026-12-01, `database/migrations/20261201_community_activity_region.sql`). 기존 커뮤니티는 NULL로 보존 |
 
 ## 설계 메모 (ERD 메모 + 현재 결정 사항)
@@ -78,7 +79,7 @@
 - **휴관일 (`Closed_day`)**: "월+화"처럼 여러 값이 들어가면 1NF 위반이라 별도 테이블로 뺐습니다. PK는 `(facility_id, day_of_week)`이고, `day_of_week`는 1=월 … 7=일, 8=공휴일입니다(CHECK 1~8). 행이 없으면 연중무휴이거나, 매주 반복되지 않는 휴관(명절·격주 등)만 있는 시설입니다. 원문은 `Facility.closed_day_note`에 표시용으로 따로 보존합니다(정규화된 `Closed_day`는 검색용, 원문은 사람이 읽는 용도).
 - **시도 분리 (3NF)**: 시군구 코드 → 시도 → 시도 이름의 이행종속을 없애려고 `sido` 테이블을 따로 뺐습니다. 예) 충청남도 천안시 동남구 병천면 충절로 1600 → 시군구 코드 44131(천안시 동남구), 도로명주소 "병천면 충절로 1600".
 - **시군구 코드**: 행정표준코드(시도 2자리, 시군구 5자리)를 씁니다. 2026-10-01 기준 행정구역 전체(시도 16, 시군구 256)를 적재했습니다.
-- **삭제 규칙**: 시설 하위 테이블 6개는 `ON DELETE CASCADE`입니다. 커뮤니티를 지우면 가입 정보 → 게시글 → 댓글이 함께 지워집니다. `Community.owner_id`만 RESTRICT라서, 방장인 커뮤니티가 있는 회원은 삭제되지 않습니다.
+- **삭제 규칙**: 시설 하위 테이블 6개는 `ON DELETE CASCADE`입니다. 커뮤니티를 지우면 가입 정보 → 게시글 → 댓글이 함께 지워집니다. 회원을 지우면 그 회원이 방장인 커뮤니티도 함께 지워집니다(`Community.owner_id` CASCADE, 2026-12-03 결정. 방장 위임 없음). 방장이 커뮤니티에서 탈퇴하면 백엔드가 커뮤니티를 삭제하고, 방장이 아닌 회원이 나가면 커뮤니티는 유지됩니다.
 
 ### 요금 (`Fee_detail`)
 - `base_usage_min`, `overtime_unit_min`: 분 단위입니다. 최대 65,535분이면 충분해서 SMALLINT를 씁니다.
