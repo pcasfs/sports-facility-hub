@@ -3,6 +3,7 @@ import { useNavigate, useParams } from 'react-router-dom';
 import { api, errorMessage } from '../api/client';
 import type { CommunityDetail, Exercise } from '../api/types';
 import { ErrorText, Loading } from '../components/Status';
+import { RegionSelect } from '../components/RegionSelect';
 import { useFetch } from '../hooks/useFetch';
 
 // communityId가 있으면 수정, 없으면 새로 만들기
@@ -23,6 +24,7 @@ function CommunityForm({ initial }: { initial?: CommunityDetail }) {
   const [communityName, setCommunityName] = useState(initial?.communityName ?? '');
   const [exerciseId, setExerciseId] = useState(initial ? String(initial.exerciseId) : '');
   const [description, setDescription] = useState(initial?.description ?? '');
+  const [sigunguCode, setSigunguCode] = useState<number | null>(initial?.sigunguCode ?? null);
   const [error, setError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
 
@@ -30,7 +32,8 @@ function CommunityForm({ initial }: { initial?: CommunityDetail }) {
     event.preventDefault();
     setSubmitting(true);
     setError(null);
-    const body = { communityName, exerciseId: Number(exerciseId), description };
+    if (sigunguCode === null) { setError('활동 지역을 선택해 주세요.'); return; }
+    const body = { communityName, exerciseId: Number(exerciseId), description, sigunguCode };
     try {
       if (initial) {
         await api(`/communities/${initial.communityId}`, { method: 'PATCH', body });
@@ -68,6 +71,10 @@ function CommunityForm({ initial }: { initial?: CommunityDetail }) {
           소개글 <span className="hint">선택, 500자 이하</span>
           <textarea value={description} onChange={(event) => setDescription(event.target.value)} maxLength={500} rows={5} />
         </label>
+        <div className="field">
+          <span>활동 지역 <span className="hint">시도와 시군구 선택</span></span>
+          <RegionSelect initialSidoCode={initial?.sidoCode ?? null} sigunguCode={sigunguCode} onChange={setSigunguCode} />
+        </div>
         <ErrorText message={error} />
         <button type="submit" className="primary" disabled={submitting}>
           {initial ? '저장' : '만들기'}

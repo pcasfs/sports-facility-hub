@@ -8,6 +8,7 @@ import {
   joinCommunity,
   leaveCommunity,
   listCommunities,
+  recommendCommunities,
   listMembers,
   removeCommunity,
 } from '../services/community.service.js';
@@ -19,6 +20,10 @@ const communityId = (request: Request) => parseId(request.params.communityId, 'ì
 
 export async function getCommunities(request: Request, response: Response): Promise<void> {
   sendData(response, await listCommunities(request.query));
+}
+
+export async function getRecommendedCommunities(_request: Request, response: Response): Promise<void> {
+  sendData(response, await recommendCommunities(viewerMemberId(response)));
 }
 
 export async function postCommunity(request: Request, response: Response): Promise<void> {

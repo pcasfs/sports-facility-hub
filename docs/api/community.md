@@ -89,6 +89,7 @@
 | 메서드 | 경로 | 인증 | 설명 |
 | --- | --- | --- | --- |
 | GET | `/communities?page=&exerciseId=&q=&sort=` | 공개 | 목록. `q`는 이름 일부 검색, `sort`는 `latest`(기본) 또는 `members` |
+| GET | `/communities/recommended` | 선택 | 홈 추천 최대 5개. 로그인 시 거주 시군구 → 시도 → 관심 종목 → 가입 회원 수 순, 비로그인 시 전국 인기순 |
 | POST | `/communities` | 로그인 | 생성 → `201 { communityId }`. 만든 회원이 방장이 되고 자동 가입 |
 | GET | `/communities/:communityId` | 선택 | 상세 (`ownerNickname`, `memberCount`, `isMember`, `isOwner`, `isManager`, `myPostCount`). `myPostCount`는 탈퇴하면 함께 삭제될 내 글 수 |
 | PATCH | `/communities/:communityId` | 로그인(방장) | 수정 → 204 |
@@ -101,10 +102,10 @@
 생성·수정 본문:
 
 ```json
-{ "communityName": "강남 풋살", "exerciseId": 2, "description": "주말마다 모여요" }
+{ "communityName": "강남 풋살", "exerciseId": 2, "sigunguCode": 11680, "description": "주말마다 모여요" }
 ```
 
-`communityName`은 20자 이하이며 중복 불가, `description`은 선택이고 500자 이하입니다. 수정할 때도 세 필드를 모두 보냅니다.
+`communityName`은 20자 이하이며 중복 불가, `sigunguCode`는 활동 지역으로 존재하는 시군구 코드가 필수입니다. `description`은 선택이고 500자 이하입니다. 수정할 때도 모든 필드를 보냅니다. 목록·상세 응답에는 `sigunguCode`, `sigunguName`, `sidoCode`, `sidoName`이 포함됩니다. 이전에 만든 커뮤니티는 지역을 지정할 때까지 이 값이 `null`입니다.
 
 ## 게시글
 

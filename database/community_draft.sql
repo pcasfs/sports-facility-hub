@@ -91,10 +91,13 @@ CREATE TABLE Community (
     created_at     DATETIME          NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '생성일',
     exercise_id    SMALLINT UNSIGNED NOT NULL COMMENT '운동 종목',
     owner_id       INT UNSIGNED      NOT NULL COMMENT '방장 회원 번호',
+    sigungu_code   INT               NULL     COMMENT '활동 지역 (기존 커뮤니티는 미설정)',
     PRIMARY KEY (community_id),
     UNIQUE KEY uk_community_name (community_name),
+    KEY idx_community_sigungu (sigungu_code),
     CONSTRAINT fk_community_exercise FOREIGN KEY (exercise_id) REFERENCES Exercise_list (exercise_id),
-    CONSTRAINT fk_community_owner    FOREIGN KEY (owner_id)    REFERENCES Member (member_id)
+    CONSTRAINT fk_community_owner    FOREIGN KEY (owner_id)    REFERENCES Member (member_id),
+    CONSTRAINT fk_community_sigungu  FOREIGN KEY (sigungu_code) REFERENCES sigungu (sigungu_code)
 ) COMMENT = '커뮤니티';
 
 -- 커뮤니티 회원 (Community M : N Member 해소)

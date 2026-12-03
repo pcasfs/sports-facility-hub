@@ -47,6 +47,10 @@ export interface CommunitySummary {
   exerciseId: number;
   exerciseName: string;
   memberCount: number;
+  sigunguCode: number | null;
+  sigunguName: string | null;
+  sidoCode: number | null;
+  sidoName: string | null;
 }
 
 export interface CommunityDetail extends CommunitySummary {

@@ -11,6 +11,10 @@ export interface CommunitySummary {
   exerciseId: number;
   exerciseName: string;
   memberCount: number;
+  sigunguCode: number | null;
+  sigunguName: string | null;
+  sidoCode: number | null;
+  sidoName: string | null;
 }
 
 export interface CommunityDetail extends CommunitySummary {
@@ -29,6 +33,7 @@ export interface CommunityFilter {
 const summaryColumns = `
   c.community_id AS communityId, c.community_name AS communityName, c.description,
   c.created_at AS createdAt, e.exercise_id AS exerciseId, e.exercise_name AS exerciseName,
+  c.sigungu_code AS sigunguCode, g.sigungu_name AS sigunguName, s.sido_code AS sidoCode, s.sido_name AS sidoName,
   (SELECT COUNT(*) FROM Community_Member cm WHERE cm.community_id = c.community_id) AS memberCount`;
 
 function toSummary<T extends CommunitySummary>(row: T): T {
@@ -56,6 +61,8 @@ export async function findCommunities(filter: CommunityFilter): Promise<{ items:
   const [rows] = await pool.query<(CommunitySummary & RowDataPacket)[]>(
     `SELECT ${summaryColumns}
      FROM Community c JOIN Exercise_list e ON e.exercise_id = c.exercise_id
+     LEFT JOIN sigungu g ON g.sigungu_code = c.sigungu_code
+     LEFT JOIN sido s ON s.sido_code = g.sido_code
      ${where} ORDER BY ${orderBy} LIMIT ? OFFSET ?`,
     [...params, filter.limit, filter.offset],
   );
@@ -66,12 +73,38 @@ export async function findCommunities(filter: CommunityFilter): Promise<{ items:
   return { items: rows.map(toSummary), total: Number(countRows[0]?.total ?? 0) };
 }
 
+// 같은 시군구, 같은 시도, 관심 종목 순으로 우선하고 각 그룹에서는 회원 수로 정렬한다.
+export async function findRecommendedCommunities(memberId: number | null): Promise<CommunitySummary[]> {
+  const [rows] = await pool.query<(CommunitySummary & RowDataPacket)[]>(
+    `SELECT ${summaryColumns}
+     FROM Community c
+     JOIN Exercise_list e ON e.exercise_id = c.exercise_id
+     LEFT JOIN sigungu g ON g.sigungu_code = c.sigungu_code
+     LEFT JOIN sido s ON s.sido_code = g.sido_code
+     LEFT JOIN Member m ON m.member_id = ?
+     LEFT JOIN sigungu home ON home.sigungu_code = m.sigungu_code
+     ORDER BY
+       CASE WHEN m.sigungu_code IS NOT NULL AND c.sigungu_code = m.sigungu_code THEN 2
+            WHEN home.sido_code IS NOT NULL AND g.sido_code = home.sido_code THEN 1
+            ELSE 0 END DESC,
+       CASE WHEN m.member_id IS NOT NULL AND EXISTS (
+         SELECT 1 FROM Member_favor f WHERE f.member_id = m.member_id AND f.exercise_id = c.exercise_id
+       ) THEN 1 ELSE 0 END DESC,
+       memberCount DESC, c.created_at DESC, c.community_id DESC
+     LIMIT 5`,
+    [memberId],
+  );
+  return rows.map(toSummary);
+}
+
 export async function findJoinedCommunities(memberId: number): Promise<CommunitySummary[]> {
   const [rows] = await pool.query<(CommunitySummary & RowDataPacket)[]>(
     `SELECT ${summaryColumns}
      FROM Community_Member mine
      JOIN Community c ON c.community_id = mine.community_id
      JOIN Exercise_list e ON e.exercise_id = c.exercise_id
+     LEFT JOIN sigungu g ON g.sigungu_code = c.sigungu_code
+     LEFT JOIN sido s ON s.sido_code = g.sido_code
      WHERE mine.member_id = ?
      ORDER BY c.community_name`,
     [memberId],
@@ -84,6 +117,8 @@ export async function findCommunity(communityId: number): Promise<CommunityDetai
     `SELECT ${summaryColumns}, c.owner_id AS ownerId, o.nickname AS ownerNickname
      FROM Community c
      JOIN Exercise_list e ON e.exercise_id = c.exercise_id
+     LEFT JOIN sigungu g ON g.sigungu_code = c.sigungu_code
+     LEFT JOIN sido s ON s.sido_code = g.sido_code
      JOIN Member o ON o.member_id = c.owner_id
      WHERE c.community_id = ?`,
     [communityId],
@@ -100,22 +135,22 @@ export async function findOwnerId(communityId: number): Promise<number | undefin
 
 export async function insertCommunity(
   db: Db,
-  community: { name: string; description: string | null; exerciseId: number; ownerId: number },
+  community: { name: string; description: string | null; exerciseId: number; ownerId: number; sigunguCode: number },
 ): Promise<number> {
   const [result] = await db.query<ResultSetHeader>(
-    'INSERT INTO Community (community_name, description, exercise_id, owner_id) VALUES (?, ?, ?, ?)',
-    [community.name, community.description, community.exerciseId, community.ownerId],
+    'INSERT INTO Community (community_name, description, exercise_id, owner_id, sigungu_code) VALUES (?, ?, ?, ?, ?)',
+    [community.name, community.description, community.exerciseId, community.ownerId, community.sigunguCode],
   );
   return result.insertId;
 }
 
 export async function updateCommunity(
   communityId: number,
-  community: { name: string; description: string | null; exerciseId: number },
+  community: { name: string; description: string | null; exerciseId: number; sigunguCode: number },
 ): Promise<void> {
   await pool.query(
-    'UPDATE Community SET community_name = ?, description = ?, exercise_id = ? WHERE community_id = ?',
-    [community.name, community.description, community.exerciseId, communityId],
+    'UPDATE Community SET community_name = ?, description = ?, exercise_id = ?, sigungu_code = ? WHERE community_id = ?',
+    [community.name, community.description, community.exerciseId, community.sigunguCode, communityId],
   );
 }
 

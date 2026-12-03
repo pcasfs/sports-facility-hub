@@ -363,26 +363,27 @@ function Recommendations({ member }: { member: MemberProfile }) {
 }
 
 function PopularCommunities() {
-  const communities = useFetch<Page<CommunitySummary>>('/communities?sort=members');
+  const { member, ready } = useAuth();
+  const communities = useFetch<CommunitySummary[]>(ready ? '/communities/recommended' : null);
   return (
     <section className="card home-panel">
       <div className="home-panel-head">
-        <h2>인기 커뮤니티</h2>
+        <h2>{member?.sigunguName ? '내 지역 인기 커뮤니티' : '인기 커뮤니티'}</h2>
         <Link to="/communities" className="home-panel-more">
           전체 보기 ›
         </Link>
       </div>
       {communities.loading && <Loading />}
       <ErrorText message={communities.error} />
-      {communities.data && communities.data.items.length === 0 && <p className="muted">아직 커뮤니티가 없습니다.</p>}
+      {communities.data && communities.data.length === 0 && <p className="muted">아직 커뮤니티가 없습니다.</p>}
       <ul className="home-list">
-        {communities.data?.items.slice(0, 5).map((community) => (
+        {communities.data?.map((community) => (
           <li key={community.communityId}>
             <span>
               <span className="tag">{community.exerciseName}</span>{' '}
               <Link to={`/communities/${community.communityId}`}>{community.communityName}</Link>
             </span>
-            <span className="muted">회원 {community.memberCount}명</span>
+            <span className="muted">{community.sigunguName ?? '지역 미설정'} · 회원 {community.memberCount}명</span>
           </li>
         ))}
       </ul>

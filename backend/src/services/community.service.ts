@@ -18,6 +18,7 @@ import {
   deleteCommunity,
   deleteMembership,
   findCommunities,
+  findRecommendedCommunities,
   findCommunity,
   findMembers,
   findMemberRole,
@@ -28,12 +29,14 @@ import {
   updateMemberRole,
 } from '../repositories/community.repository.js';
 import { assertExercisesExist } from './member-input.js';
+import { sigunguExists } from '../repositories/reference.repository.js';
 
 function readCommunityInput(body: Body) {
   return {
     name: readString(body, 'communityName', '커뮤니티 이름', { max: 20 }),
     description: readOptionalString(body, 'description', '소개글', 500),
     exerciseId: readId(body, 'exerciseId', '운동 종목'),
+    sigunguCode: readId(body, 'sigunguCode', '활동 시군구'),
   };
 }
 
@@ -58,6 +61,10 @@ export async function listCommunities(query: Record<string, unknown>) {
     ...paginate(page),
   });
   return pageResult(items, page, total);
+}
+
+export async function recommendCommunities(memberId: number | null) {
+  return findRecommendedCommunities(memberId);
 }
 
 export async function getCommunity(communityId: number, viewerId: number | null) {
@@ -85,6 +92,7 @@ export async function isCommunityManager(communityId: number, memberId: number):
 export async function createCommunity(memberId: number, body: Body): Promise<{ communityId: number }> {
   const input = readCommunityInput(body);
   await assertExercisesExist([input.exerciseId]);
+  if (!(await sigunguExists(input.sigunguCode))) throw badRequest('존재하지 않는 활동 지역입니다.');
   try {
     // 커뮤니티를 만든 회원은 방장이 되고, 같은 트랜잭션에서 자동으로 가입된다.
     const communityId = await withTransaction(async (connection) => {
@@ -102,6 +110,7 @@ export async function editCommunity(communityId: number, memberId: number, body:
   await requireOwner(communityId, memberId);
   const input = readCommunityInput(body);
   await assertExercisesExist([input.exerciseId]);
+  if (!(await sigunguExists(input.sigunguCode))) throw badRequest('존재하지 않는 활동 지역입니다.');
   try {
     await updateCommunity(communityId, input);
   } catch (error) {

@@ -77,7 +77,7 @@ export function CommunityListPage() {
               <h2>{community.communityName}</h2>
               {community.description && <p className="clamp">{community.description}</p>}
               <p className="muted">
-                회원 {community.memberCount}명 · {formatDate(community.createdAt)} 개설
+                {community.sigunguName ? `${community.sidoName} ${community.sigunguName} · ` : '지역 미설정 · '}회원 {community.memberCount}명 · {formatDate(community.createdAt)} 개설
               </p>
             </Link>
           </li>

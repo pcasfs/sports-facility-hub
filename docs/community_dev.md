@@ -56,6 +56,15 @@ PK는 `(member_id, exercise_id)` 복합키라서 같은 회원이 같은 종목�
 
 ### Community (커뮤니티)
 
+활동 지역은 `Community.sigungu_code`가 `sigungu`를 참조합니다. 신규 커뮤니티는 생성 화면에서 시군구를 선택해야 합니다. 기존 데이터는 마이그레이션 후 `NULL`로 보존되며, 방장이 수정 화면에서 지역을 지정할 수 있습니다. `database/community_draft.sql`을 다시 실행하면 기존 데이터가 삭제되므로 운영 중인 로컬 DB에는 아래 마이그레이션을 사용합니다.
+
+```powershell
+docker compose cp database/migrations/20261201_community_activity_region.sql mysql:/tmp/community_activity_region.sql
+docker compose exec mysql sh -c 'MYSQL_PWD="$MYSQL_PASSWORD" mysql --default-character-set=utf8mb4 -u"$MYSQL_USER" "$MYSQL_DATABASE" < /tmp/community_activity_region.sql'
+```
+
+홈 화면의 인기 커뮤니티는 로그인한 회원의 거주 시군구, 같은 시도, 관심 종목 순으로 우선합니다. 같은 조건에서는 가입 회원 수·생성일·ID 순으로 정렬해 최대 5개를 보여줍니다. 관심 종목이나 거주지를 입력하지 않았다면 있는 정보만 사용하고, 둘 다 없거나 비로그인 상태면 전국 인기순입니다. 해당 지역 커뮤니티가 부족하면 다른 지역도 뒤에 표시합니다.
+
 | 컬럼 | 타입 | NULL | 제약 | 설명 |
 | --- | --- | --- | --- | --- |
 | `community_id` | INT UNSIGNED | NOT NULL | PK, AUTO_INCREMENT | 커뮤니티 번호 |

@@ -86,7 +86,7 @@ export function CommunityDetailPage() {
         <h1>{detail.communityName}</h1>
         {detail.description && <p className="pre-wrap">{detail.description}</p>}
         <p className="muted">
-          방장 {detail.ownerNickname} · 회원 {detail.memberCount}명 · {formatDate(detail.createdAt)} 개설
+          방장 {detail.ownerNickname} · {detail.sigunguName ? `활동 지역 ${detail.sidoName} ${detail.sigunguName}` : '활동 지역 미설정'} · 회원 {detail.memberCount}명 · {formatDate(detail.createdAt)} 개설
         </p>
         <div className="actions">
           {!token && <span className="muted">로그인하면 가입하고 글을 쓸 수 있어요.</span>}

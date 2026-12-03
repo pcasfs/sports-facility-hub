@@ -3,6 +3,7 @@ import {
   deleteCommunityById,
   deleteMyMembership,
   getCommunities,
+  getRecommendedCommunities,
   getCommunityDetail,
   getCommunityPosts,
   getMembers,
@@ -18,6 +19,7 @@ export const communityRouter = Router();
 
 // 조회는 비회원도 가능
 communityRouter.get('/', getCommunities);
+communityRouter.get('/recommended', optionalAuth, getRecommendedCommunities);
 communityRouter.get('/:communityId', optionalAuth, getCommunityDetail);
 communityRouter.get('/:communityId/members', getMembers);
 communityRouter.get('/:communityId/posts', getCommunityPosts);
