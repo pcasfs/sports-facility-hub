@@ -4,7 +4,7 @@
 --   커뮤니티 삭제 -> 가입 정보(Community_Member) -> 게시글 -> 댓글이 함께 삭제
 --   커뮤니티 탈퇴(Community_Member 삭제) -> 그 회원이 그 커뮤니티에 쓴 게시글과 그 글의 댓글이 함께 삭제
 --   게시글 삭제 -> 댓글이 함께 삭제
---   (회원 삭제 시 관심 종목·가입 정보·댓글도 삭제. 단, 방장인 커뮤니티가 있으면 Community.owner_id 때문에 막힌다.)
+--   (회원 삭제 시 관심 종목·가입 정보, 그 회원의 게시글과 그 글의 댓글, 그 회원이 쓴 댓글도 삭제. 단, 방장인 커뮤니티가 있으면 Community.owner_id 때문에 막힌다.)
 -- ERD 확정 전 개발/테스트용. 커뮤니티와 그 FK 의존 테이블만 포함합니다.
 -- 실행 순서: 지역(sido, sigungu) -> Exercise_list -> Member -> Member_favor
 --           -> Community -> Community_Member -> Post -> Comment
