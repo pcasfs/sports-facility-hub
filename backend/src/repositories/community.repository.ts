@@ -23,6 +23,8 @@ export interface CommunityDetail extends CommunitySummary {
 }
 
 export interface CommunityFilter {
+  sidoCode: number | null;
+  sigunguCode: number | null;
   exerciseId: number | null;
   keyword: string | null;
   sort: 'latest' | 'members';
@@ -44,6 +46,14 @@ function toSummary<T extends CommunitySummary>(row: T): T {
 export async function findCommunities(filter: CommunityFilter): Promise<{ items: CommunitySummary[]; total: number }> {
   const conditions: string[] = [];
   const params: unknown[] = [];
+  if (filter.sidoCode !== null) {
+    conditions.push('EXISTS (SELECT 1 FROM sigungu area WHERE area.sigungu_code = c.sigungu_code AND area.sido_code = ?)');
+    params.push(filter.sidoCode);
+  }
+  if (filter.sigunguCode !== null) {
+    conditions.push('c.sigungu_code = ?');
+    params.push(filter.sigunguCode);
+  }
   if (filter.exerciseId !== null) {
     conditions.push('c.exercise_id = ?');
     params.push(filter.exerciseId);

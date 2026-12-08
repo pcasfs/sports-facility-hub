@@ -52,9 +52,13 @@ async function requireOwner(communityId: number, memberId: number): Promise<void
 
 export async function listCommunities(query: Record<string, unknown>) {
   const page = readPage(query.page);
+  const sidoCode = query.sidoCode === undefined || query.sidoCode === '' ? null : parseId(query.sidoCode, '시도');
+  const sigunguCode = query.sigunguCode === undefined || query.sigunguCode === '' ? null : parseId(query.sigunguCode, '시군구');
   const exerciseId = query.exerciseId === undefined || query.exerciseId === '' ? null : parseId(query.exerciseId, '운동 종목');
   const sort = query.sort === 'members' ? 'members' : 'latest';
   const { items, total } = await findCommunities({
+    sidoCode,
+    sigunguCode,
     exerciseId,
     keyword: readSearch(query.q),
     sort,

@@ -88,7 +88,7 @@
 
 | 메서드 | 경로 | 인증 | 설명 |
 | --- | --- | --- | --- |
-| GET | `/communities?page=&exerciseId=&q=&sort=` | 공개 | 목록. `q`는 이름 일부 검색, `sort`는 `latest`(기본) 또는 `members` |
+| GET | `/communities?page=&sidoCode=&sigunguCode=&exerciseId=&q=&sort=` | 공개 | 목록. 활동 지역의 시도·시군구로 필터링하며, `q`는 이름 일부 검색, `sort`는 `latest`(기본) 또는 `members`. 지역을 생략하면 전국(지역 미설정 커뮤니티 포함) |
 | GET | `/communities/recommended` | 선택 | 홈 추천 최대 5개. 로그인 시 거주 시군구 → 시도 → 관심 종목 → 가입 회원 수 순, 비로그인 시 전국 인기순 |
 | POST | `/communities` | 로그인 | 생성 → `201 { communityId }`. 만든 회원이 방장이 되고 자동 가입 |
 | GET | `/communities/:communityId` | 선택 | 상세 (`ownerNickname`, `memberCount`, `isMember`, `isOwner`, `isManager`, `myPostCount`). `myPostCount`는 탈퇴하면 함께 삭제될 내 글 수 |

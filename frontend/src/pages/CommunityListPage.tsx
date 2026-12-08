@@ -1,6 +1,6 @@
 import { type FormEvent, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
-import type { CommunitySummary, Exercise, Page } from '../api/types';
+import type { CommunitySummary, Exercise, Page, Sido, Sigungu } from '../api/types';
 import { useAuth } from '../auth/auth-context';
 import { Pagination } from '../components/Pagination';
 import { ErrorText, Loading } from '../components/Status';
@@ -8,20 +8,26 @@ import { useFetch } from '../hooks/useFetch';
 import { buildQuery, formatDate } from '../utils/format';
 
 export function CommunityListPage() {
-  const { token } = useAuth();
+  const { token, member } = useAuth();
   const [searchParams, setSearchParams] = useSearchParams();
   const page = Number(searchParams.get('page') ?? '1') || 1;
+  const sidoCode = searchParams.get('sidoCode') ?? '';
+  const sigunguCode = searchParams.get('sigunguCode') ?? '';
   const exerciseId = searchParams.get('exerciseId') ?? '';
   const q = searchParams.get('q') ?? '';
   const sort = searchParams.get('sort') === 'members' ? 'members' : 'latest';
   const [keyword, setKeyword] = useState(q);
 
   const exercises = useFetch<Exercise[]>('/exercises');
-  const communities = useFetch<Page<CommunitySummary>>(`/communities${buildQuery({ page, exerciseId, q, sort })}`);
+  const sidoList = useFetch<Sido[]>('/regions/sido');
+  const sigunguList = useFetch<Sigungu[]>(sidoCode ? `/regions/sido/${sidoCode}/sigungu` : null);
+  const communities = useFetch<Page<CommunitySummary>>(
+    `/communities${buildQuery({ page, sidoCode, sigunguCode, exerciseId, q, sort })}`,
+  );
 
   // 필터를 바꾸면 1페이지부터 다시 본다.
   function update(next: Record<string, string>) {
-    const merged = { exerciseId, q, sort, page: '1', ...next };
+    const merged = { sidoCode, sigunguCode, exerciseId, q, sort, page: '1', ...next };
     setSearchParams(buildQuery(merged).slice(1));
   }
 
@@ -42,6 +48,36 @@ export function CommunityListPage() {
       </div>
 
       <form className="toolbar" onSubmit={handleSearch}>
+        <select
+          aria-label="시도"
+          value={sidoCode}
+          onChange={(event) => update({ sidoCode: event.target.value, sigunguCode: '' })}
+        >
+          <option value="">전국</option>
+          {sidoList.data?.map((sido) => (
+            <option key={sido.sidoCode} value={sido.sidoCode}>{sido.sidoName}</option>
+          ))}
+        </select>
+        <select
+          aria-label="시군구"
+          value={sigunguCode}
+          disabled={!sidoCode}
+          onChange={(event) => update({ sigunguCode: event.target.value })}
+        >
+          <option value="">시군구 전체</option>
+          {sigunguList.data?.filter((sigungu) => String(sigungu.sidoCode) === sidoCode).map((sigungu) => (
+            <option key={sigungu.sigunguCode} value={sigungu.sigunguCode}>{sigungu.sigunguName}</option>
+          ))}
+        </select>
+        {member?.sidoCode != null && member.sigunguCode != null && (
+          <button
+            type="button"
+            aria-pressed={sidoCode === String(member.sidoCode) && sigunguCode === String(member.sigunguCode)}
+            onClick={() => update({ sidoCode: String(member.sidoCode), sigunguCode: String(member.sigunguCode) })}
+          >
+            내 동네
+          </button>
+        )}
         <select aria-label="운동 종목" value={exerciseId} onChange={(event) => update({ exerciseId: event.target.value })}>
           <option value="">전체 종목</option>
           {exercises.data?.map((exercise) => (
